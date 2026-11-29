@@ -8,6 +8,7 @@ import { useBodyScrollLock } from "./hooks/useBodyScrollLock";
 import { setLoginRedirect } from "./lib/api";
 import GuestRoute from "./auth/GuestRoute";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import { CartProvider } from "./cart/CartProvider";
 import Home from "./pages/home/Home";
 import About from "./pages/about/About";
 import Products from "./pages/products/Products";
@@ -32,45 +33,47 @@ function App() {
   }, [navigate]);
 
   return (
-    <div className="App">
-      {!isLoaded && <LoadingScreen />}
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/products/:slug" element={<ProductDetail />} />
-        <Route path="/blogs" element={<Blogs />} />
-        <Route
-          path="/user"
-          element={
-            <ProtectedRoute>
-              <User />
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/cart" element={<Cart />} />
-        <Route
-          path="/login"
-          element={
-            <GuestRoute>
-              <Login />
-            </GuestRoute>
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <GuestRoute>
-              <Register />
-            </GuestRoute>
-          }
-        />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
-      </Routes>
-      <ScrollToTop />
-    </div>
+    <CartProvider>
+      <div className="App">
+        {!isLoaded && <LoadingScreen />}
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:slug" element={<ProductDetail />} />
+          <Route path="/blogs" element={<Blogs />} />
+          <Route
+            path="/user"
+            element={
+              <ProtectedRoute>
+                <User />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/cart" element={<Cart />} />
+          <Route
+            path="/login"
+            element={
+              <GuestRoute>
+                <Login />
+              </GuestRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <GuestRoute>
+                <Register />
+              </GuestRoute>
+            }
+          />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+        </Routes>
+        <ScrollToTop />
+      </div>
+    </CartProvider>
   );
 }
 
