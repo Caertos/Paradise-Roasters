@@ -1,7 +1,7 @@
 import "./animal.css";
 
-type AnimalType = "flamingo" | "fish";
-type AnimalSize = "big" | "medium" | "small" | "x-small" | "x-big";
+type AnimalType = "flamingo";
+type AnimalSize = "big" | "medium" | "small" | "x-small";
 type AnimalExt = ".svg" | ".webp";
 
 interface AnimalProps {

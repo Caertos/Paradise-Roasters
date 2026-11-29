@@ -4,7 +4,6 @@
   width: 50%;
   height: 50%;
   bottom: 0;
-  --speed: 0.2;
 }
 
 .flamingos-silhouette {
@@ -14,7 +13,6 @@
   height: 40%;
   bottom: 25%;
   left: 0;
-  --speed: 0.08;
 }
 
 .flamingo:nth-child(2) {
@@ -46,4 +44,54 @@
   z-index: 3;
   bottom: 60%;
   left: 15%;
+}
+
+/* The flocks walk across the shore on a loop while each bird bobs.
+   The silhouettes are farther away, so they cross slower.
+   Negative delays start each flock at its resting spot (translateX 0). */
+.flamingos {
+  --flock-from: -50vw;
+  animation: flock-walk 40s linear -13.3s infinite;
+}
+
+.flamingos-silhouette {
+  --flock-from: -40vw;
+  animation: flock-walk 70s linear -20s infinite;
+}
+
+@keyframes flock-walk {
+  from { transform: translateX(var(--flock-from)); }
+  to { transform: translateX(100vw); }
+}
+
+/* Each bird bobs inside the walking flock. */
+.flamingos .animal,
+.flamingos-silhouette .animal {
+  animation: flamingo-bob 3.4s ease-in-out infinite;
+}
+
+.flamingos .animal:nth-child(2n),
+.flamingos-silhouette .animal:nth-child(2n) {
+  animation-delay: -1.2s;
+}
+
+.flamingos .animal:nth-child(3n),
+.flamingos-silhouette .animal:nth-child(3n) {
+  animation-delay: -2.1s;
+}
+
+@keyframes flamingo-bob {
+  50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flamingos,
+  .flamingos-silhouette {
+    animation-play-state: paused;
+  }
+
+  .flamingos .animal,
+  .flamingos-silhouette .animal {
+    animation: none;
+  }
 }

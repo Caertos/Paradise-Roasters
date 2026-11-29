@@ -1,0 +1,65 @@
+/* Swimmers cross their biome on a time-based loop (ported from the landing).
+   Depth is faked with three layers: the farther away, the smaller, slower,
+   blurrier and more washed-out the animal looks, and the lower it stacks.
+   The corals sit at z-index 2, so far swimmers pass behind them. */
+.swimmer {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+  animation: var(--swim) var(--swim-duration) linear var(--swim-delay, 0s) infinite;
+}
+
+.swimmer > img {
+  display: block;
+  width: 100%;
+}
+
+.swimmer--to-right { --swim: swim-right; }
+.swimmer--to-left { --swim: swim-left; }
+
+.swimmer--far {
+  --swim-duration: 60s;
+  z-index: 1;
+  opacity: 0.35;
+  filter: blur(2px) saturate(0.6);
+}
+
+.swimmer--mid {
+  --swim-duration: 40s;
+  z-index: 3;
+  opacity: 0.7;
+  filter: blur(0.8px) saturate(0.85);
+}
+
+.swimmer--near {
+  --swim-duration: 26s;
+  z-index: 6;
+}
+
+/* Line-art fish, grouper and turtle face right; the marlin faces left. */
+.swimmer__flip { transform: scaleX(-1); }
+.swimmer__float { animation: swimmer-float 5s ease-in-out infinite; }
+
+@keyframes swim-right {
+  from { transform: translateX(-30vw) translateY(0); }
+  50% { transform: translateX(50vw) translateY(-14px); }
+  to { transform: translateX(130vw) translateY(0); }
+}
+
+@keyframes swim-left {
+  from { transform: translateX(130vw) translateY(0); }
+  50% { transform: translateX(50vw) translateY(10px); }
+  to { transform: translateX(-40vw) translateY(0); }
+}
+
+@keyframes swimmer-float {
+  50% { transform: translateY(-14px) rotate(-2deg); }
+}
+
+/* Freeze in place: the negative delays leave each animal at a different spot. */
+@media (prefers-reduced-motion: reduce) {
+  .swimmer,
+  .swimmer__float {
+    animation-play-state: paused;
+  }
+}
