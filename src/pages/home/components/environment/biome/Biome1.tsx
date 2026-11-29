@@ -21,14 +21,14 @@ export default function Biome1() {
       <Cloud source="cloud3" />
       <Cloud source="cloud4" />
       <img src="/enviroment/mountains.svg" alt="" className="mountains" />
-      <div className="flamingos group">
+      <div className="flamingos">
         <Flamingo source="flamingo" size="big" ext=".webp" />
         <Flamingo source="flamingo2" size="medium" ext=".webp" />
         <Flamingo source="flamingo" size="small" ext=".webp" />
         <Flamingo source="flamingo3" size="small" ext=".webp" />
         <Flamingo source="flamingo4" size="small" ext=".webp" />
       </div>
-      <div className="flamingos-silhouette group">
+      <div className="flamingos-silhouette">
         <Flamingo source="flamingo-silhouette" size="medium" ext=".svg" />
         <Flamingo source="flamingo-silhouette" size="small" ext=".svg" />
         <Flamingo source="flamingo-silhouette" size="x-small" ext=".svg" />

@@ -1,4 +1,3 @@
-import { useScroll } from "@/hooks/useScroll";
 import Biome1 from "./biome/Biome1";
 import Biome2 from "./biome/Biome2";
 import Biome3 from "./biome/Biome3";
@@ -9,7 +8,6 @@ import Biome6 from "./biome/Biome6";
 import "./environment.css";
 
 export default function Environment() {
-  useScroll();
   return (
     <div className="environment">
       <Biome1 />

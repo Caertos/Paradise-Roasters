@@ -1,34 +1,38 @@
-.butterflyfish {
-  position: absolute;
-  left: -31%;
-}
+/* Lanes, sizes and timings for the swimmers in each underwater biome.
+   Negative delays spread the animals out so the loop never starts empty.
+   Depth defaults (blur, opacity, speed, z-index) live in swimmer.css. */
 
-.animal-fish:nth-child(2) {
-  transform: translateY(150%);
-}
+/* Biome 3 — shallow water */
+.b3-school { top: 18%; width: min(18vw, 240px); --swim-delay: -20s; }
+.b3-longfish-far { top: 40%; width: min(7vw, 90px); --swim-delay: -45s; }
+.b3-butterfly-far { top: 62%; width: min(3vw, 36px); --swim-delay: -12s; }
+.b3-longfish-mid { top: 28%; width: min(10vw, 130px); --swim-delay: -8s; }
+.b3-butterfly-mid { top: 52%; width: min(4.5vw, 54px); --swim-delay: -30s; }
+.b3-longfish-near { bottom: 15%; width: min(16vw, 210px); --swim-delay: -18s; }
+.b3-butterfly-near { bottom: 30%; width: min(7vw, 84px); --swim-delay: -4s; }
 
-.long-fish {
-  position: absolute;
-  bottom: 15%;
-  left: -25%;
-  --speed: 0.3;
-}
+/* Biome 4 — mid water (the copy sits on the left, around 50% height) */
+.b4-marlin { top: 14%; width: min(16vw, 200px); --swim-delay: -30s; }
+.b4-fish { top: 26%; width: min(30vw, 380px); --swim-duration: 48s; --swim-delay: -10s; }
+.b4-grouper { top: 8%; width: min(14vw, 180px); --swim-duration: 34s; --swim-delay: -22s; }
+.b4-turtle { bottom: 6%; width: min(18vw, 240px); --swim-duration: 40s; --swim-delay: -12s; }
 
-.school-fish {
-  position: absolute;
-  top: 25%;
-  left: -30%;
-  z-index: 10;
-  width: 25%;
-}
+/* Biome 5 — deep water, the corals cover its bottom edge */
+.b5-grouper { top: 12%; width: min(8vw, 100px); --swim-delay: -15s; }
+.b5-turtle-far { top: 34%; width: min(9vw, 110px); --swim-duration: 70s; --swim-delay: -50s; }
+.b5-school { top: 20%; width: min(24vw, 300px); --swim-duration: 45s; --swim-delay: -5s; }
+.b5-turtle-mid { top: 48%; width: min(13vw, 170px); --swim-duration: 50s; --swim-delay: -20s; }
+.b5-marlin { top: 6%; width: min(26vw, 340px); --swim-duration: 22s; --swim-delay: -9s; }
 
-.lone-fish {
-  position: absolute;
-  top: 25%;
-  left: -25%;
-  --speed: 0.08;
-}
-
-.school-fish .animal {
-  width: 100%;
+@media (max-width: 768px) {
+  .b3-school, .b5-school { width: 36vw; }
+  .b3-longfish-near { width: 30vw; }
+  .b3-butterfly-near { width: 12vw; }
+  .b3-longfish-far, .b3-butterfly-far, .b5-turtle-far { display: none; }
+  .b4-fish { width: 50vw; }
+  .b4-grouper { width: 26vw; }
+  .b4-turtle { width: 30vw; }
+  .b4-marlin { width: 30vw; }
+  .b5-marlin { width: 44vw; }
+  .b5-turtle-mid { width: 24vw; }
 }

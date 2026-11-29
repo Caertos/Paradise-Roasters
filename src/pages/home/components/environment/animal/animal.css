@@ -1,12 +1,3 @@
-.group {
-  width: 25%;
-  --speed: 0.2;
-  --wrap: 130vw;
-  transform: translateX(
-    mod(calc(var(--scroll-distance, 0) * var(--speed) * 1px), var(--wrap))
-  );
-}
-
 .animal-big {
   width: calc(25%);
 }
@@ -21,8 +12,4 @@
 
 .animal-x-small {
   width: calc(10%);
-}
-
-.animal-x-big {
-  width: calc(50%);
 }
