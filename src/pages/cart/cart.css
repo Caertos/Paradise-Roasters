@@ -1,11 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════
    CART PAGE
-   /*
-     NOTE: Empty state
-     When the cart is empty, the `items` array is empty and we would
-     render a different view (icon + "Your cart is empty" message
-     + CTA to /products). For this proof we always render the
-     populated two-column layout.
+   Lines + summary, plus the loading, error and empty states.
    ═══════════════════════════════════════════════════════════════ */
 
 /* ── Layout: items + summary ── */
@@ -103,7 +98,7 @@
   transition: background-color 0.2s, color 0.2s;
 }
 
-.qty-btn:hover {
+.qty-btn:hover:not(:disabled) {
   background: var(--color-accent);
   color: var(--color-ink);
 }
@@ -138,7 +133,7 @@
   transition: opacity 0.2s, color 0.2s;
 }
 
-.cart-item__remove:hover {
+.cart-item__remove:hover:not(:disabled) {
   opacity: 1;
   color: var(--color-accent);
 }
@@ -179,23 +174,6 @@
   margin: 0.5rem 0 1.5rem;
 }
 
-.cart-summary__free {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.1rem;
-  color: #6fb98f;
-  font-weight: 600;
-}
-
-.cart-summary__free small {
-  font-size: var(--text-2xs);
-  font-weight: 400;
-  color: var(--color-cream);
-  opacity: 0.6;
-  letter-spacing: 0.04em;
-}
-
 .cart-summary__divider {
   height: 1px;
   background: rgb(222 217 188 / 0.12);
@@ -220,12 +198,12 @@
   margin-bottom: 0.75rem;
 }
 
-.cart-summary__checkout:hover {
+.cart-summary__checkout:hover:not(:disabled) {
   background: var(--color-accent-bright);
   transform: scale(1.02);
 }
 
-.cart-summary__checkout:active {
+.cart-summary__checkout:active:not(:disabled) {
   transform: scale(0.97);
 }
 
@@ -242,6 +220,167 @@
 .cart-summary__continue:hover {
   opacity: 1;
   color: var(--color-accent);
+}
+
+/* ── Line details ── */
+
+.cart-item--inactive {
+  grid-template-columns: 5rem 1fr auto;
+}
+
+.cart-item__thumb {
+  display: block;
+}
+
+.cart-item__thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cart-item__placeholder {
+  aspect-ratio: 4 / 5;
+}
+
+.cart-item__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cart-item__link:hover .cart-item__name,
+.cart-item__link:focus-visible .cart-item__name {
+  text-decoration: underline;
+}
+
+.cart-item__name {
+  overflow-wrap: anywhere;
+}
+
+.cart-item__subtitle {
+  font-size: var(--text-caption);
+  color: var(--color-cream);
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.cart-item__notice,
+.cart-item__error {
+  margin: 0.35rem 0 0;
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
+.cart-item__notice {
+  color: var(--color-cream);
+}
+
+.cart-item__notice--out_of_stock,
+.cart-item__notice--unavailable {
+  font-weight: 600;
+}
+
+.cart-item__error {
+  color: var(--color-accent);
+}
+
+.qty-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.cart-item__remove:disabled {
+  cursor: wait;
+}
+
+/* ── Summary extras ── */
+
+.cart-summary__shipping,
+.cart-summary__soon {
+  font-size: var(--text-caption);
+  color: var(--color-cream);
+  opacity: 0.75;
+  margin: 0 0 1.25rem;
+}
+
+.cart-summary__soon {
+  text-align: center;
+  margin: 0 0 1rem;
+}
+
+.cart-summary__checkout:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cart-summary__login {
+  margin: 1rem 0 0;
+  font-size: var(--text-caption);
+  color: var(--color-cream);
+  text-align: center;
+}
+
+.cart-summary__login a {
+  color: var(--color-accent);
+}
+
+/* ── Loading, error and empty states ── */
+
+.cart-skeleton-line {
+  height: 1rem;
+  width: 70%;
+  margin-bottom: 0.75rem;
+  border-radius: 4px;
+  background: rgb(222 217 188 / 0.1);
+}
+
+.cart-skeleton-line--short {
+  width: 40%;
+}
+
+.cart-summary__card--skeleton {
+  min-height: 18rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cart-layout--skeleton {
+    animation: cart-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes cart-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.cart-message {
+  text-align: center;
+  margin: 0 auto 2rem;
+  max-width: 30rem;
+  font-size: var(--text-body);
+  color: var(--color-cream);
+}
+
+.cart-message__button {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-accent);
+  border: none;
+  border-radius: 4px;
+  padding: 0.6rem 1.4rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.2s;
+}
+
+.cart-message__button:hover {
+  background: var(--color-accent-bright);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -263,7 +402,8 @@
     position: static;
   }
 
-  .cart-item {
+  .cart-item,
+  .cart-item--inactive {
     grid-template-columns: 4.5rem 1fr;
     grid-template-rows: auto auto auto;
     row-gap: 0.75rem;
@@ -294,8 +434,24 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
+  .cart-item,
+  .cart-item--inactive {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    column-gap: 0.85rem;
+    padding: 0.85rem;
+  }
+
   .cart-item__thumb {
     width: 4rem;
+  }
+
+  .qty-btn {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .cart-summary__card {
+    padding: 1.25rem;
   }
 }

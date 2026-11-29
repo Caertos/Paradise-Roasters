@@ -1,0 +1,11 @@
+/* The status line always takes its space so a message never shifts the page. */
+.add-to-cart__status {
+  min-height: 1.4em;
+  margin: 0.5rem 0 0;
+  font-size: var(--text-caption);
+  color: var(--color-cream);
+}
+
+.add-to-cart__status--error {
+  color: var(--color-accent);
+}

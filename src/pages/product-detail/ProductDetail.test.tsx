@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { makeCartValue, withCart } from "@/cart/testCart";
 import { API_BASE, json, makeDetail } from "../products/catalogFixtures";
 import ProductDetail from "./ProductDetail";
 
@@ -19,13 +20,17 @@ afterEach(() => {
 });
 
 function renderDetail(slug = "pink-bourbon") {
+  // AddToCartButton reads the cart; its behaviour has its own tests.
   return render(
-    <MemoryRouter initialEntries={[`/products/${slug}`]}>
-      <Routes>
-        <Route path="/products/:slug" element={<ProductDetail />} />
-        <Route path="/products" element={<h1>Catalog</h1>} />
-      </Routes>
-    </MemoryRouter>,
+    withCart(
+      makeCartValue(),
+      <MemoryRouter initialEntries={[`/products/${slug}`]}>
+        <Routes>
+          <Route path="/products/:slug" element={<ProductDetail />} />
+          <Route path="/products" element={<h1>Catalog</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    ),
   );
 }
 
@@ -60,7 +65,9 @@ describe("/products/:slug", () => {
     }
     expect(screen.getByText("Coffee")).toBeInTheDocument();
     expect(screen.getByText(/the Grouper keeps balance/)).toBeInTheDocument();
-    expect(document.title).toBe("Pink Bourbon — Paradise Roasters");
+    await waitFor(() =>
+      expect(document.title).toBe("Pink Bourbon — Paradise Roasters"),
+    );
     expect(screen.getByRole("button", { name: "Add to cart" })).toBeEnabled();
   });
 
