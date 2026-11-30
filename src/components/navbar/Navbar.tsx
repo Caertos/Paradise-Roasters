@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/useAuth";
+import { useCart } from "../../cart/useCart";
 import { cartItem, navItems, type NavItem } from "./nav.config";
 
 import "./navbar.css";
@@ -10,9 +11,16 @@ const guestItems: NavItem[] = [
   { label: "Register", href: "/register" },
 ];
 
+/** "Cart", or "Cart, 3 items" when it holds something. */
+function cartLinkLabel(units: number): string {
+  if (units === 0) return "Cart";
+  return `Cart, ${units} ${units === 1 ? "item" : "items"}`;
+}
+
 const Navbar = () => {
   const [open, setOpen] = useState(false);
   const { status, user, logout } = useAuth();
+  const { units } = useCart();
   const navigate = useNavigate();
 
   const close = () => setOpen(false);
@@ -75,7 +83,21 @@ const Navbar = () => {
             </li>
           </>
         )}
-        {renderLink(cartItem)}
+        <li className="nav-item">
+          <NavLink
+            to={cartItem.href}
+            className="nav-link"
+            onClick={close}
+            aria-label={cartLinkLabel(units)}
+          >
+            {cartItem.label}
+            {units > 0 && (
+              <span className="cart-badge" aria-hidden="true">
+                {units > 99 ? "99+" : units}
+              </span>
+            )}
+          </NavLink>
+        </li>
       </ul>
     </nav>
   );
