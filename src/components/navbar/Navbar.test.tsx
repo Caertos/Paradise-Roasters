@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import { makeAuth, withAuth } from "@/auth/testAuth";
+import type { AuthContextValue } from "@/auth/authContext";
+import { makeAuth, testUser, withAuth } from "@/auth/testAuth";
 import { makeCart, makeCartValue, makeLine, withCart } from "@/cart/testCart";
 import type { Cart } from "@/lib/cartApi";
 import Navbar from "./Navbar";
@@ -48,5 +49,43 @@ describe("Navbar cart badge", () => {
     expect(screen.getByRole("link", { name: "Cart" })).not.toHaveTextContent(
       /\d/,
     );
+  });
+});
+
+function renderNavbarAs(auth: AuthContextValue) {
+  return render(
+    <MemoryRouter>
+      {withAuth(auth, withCart(makeCartValue({ cart: null }), <Navbar />))}
+    </MemoryRouter>,
+  );
+}
+
+describe("Navbar admin link", () => {
+  it("links authenticated admins to /admin/blog", () => {
+    renderNavbarAs(
+      makeAuth({
+        status: "authenticated",
+        user: { ...testUser, role: "admin" },
+      }),
+    );
+
+    const link = screen.getByRole("link", { name: "Admin" });
+    expect(link).toHaveAttribute("href", "/admin/blog");
+  });
+
+  it("hides the Admin link from authenticated customers", () => {
+    renderNavbarAs(makeAuth({ status: "authenticated", user: testUser }));
+
+    expect(
+      screen.queryByRole("link", { name: "Admin" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the Admin link from guests", () => {
+    renderNavbarAs(makeAuth({ status: "guest" }));
+
+    expect(
+      screen.queryByRole("link", { name: "Admin" }),
+    ).not.toBeInTheDocument();
   });
 });
