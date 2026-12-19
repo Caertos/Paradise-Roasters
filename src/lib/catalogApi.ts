@@ -220,7 +220,7 @@ function toApiError(error: unknown): ApiError {
  * and unmount. Results are only stored while their request is still current,
  * so nothing is set after unmount and stale responses are dropped.
  */
-function useCatalogResource<T>(
+export function useCatalogResource<T>(
   key: string | null,
   load: (key: string, signal: AbortSignal) => Promise<T>,
 ): CatalogResource<T> {

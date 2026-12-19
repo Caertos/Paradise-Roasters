@@ -103,9 +103,14 @@ function expireSession(): void {
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** JSON payloads are stringified; a `FormData` is sent as-is (multipart). */
   body?: unknown;
   headers?: HeadersInit;
   signal?: AbortSignal;
+}
+
+function isFormData(value: unknown): value is FormData {
+  return typeof FormData !== "undefined" && value instanceof FormData;
 }
 
 async function send(
@@ -116,18 +121,26 @@ async function send(
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   headers.set("X-Requested-With", "XMLHttpRequest");
-  if (options.body !== undefined) {
-    headers.set("Content-Type", "application/json");
-  }
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  let body: BodyInit | undefined;
+  if (options.body !== undefined) {
+    if (isFormData(options.body)) {
+      // Let the browser set the multipart boundary Content-Type.
+      body = options.body;
+    } else {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(options.body);
+    }
   }
 
   return fetch(`${API_URL}${path}`, {
     method: options.method ?? "GET",
     headers,
     credentials: "include",
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body,
     signal: options.signal,
   });
 }
