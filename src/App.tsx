@@ -14,6 +14,7 @@ import About from "./pages/about/About";
 import Products from "./pages/products/Products";
 import ProductDetail from "./pages/product-detail/ProductDetail";
 import Blogs from "./pages/blogs/Blogs";
+import BlogPost from "./pages/blog-post/BlogPost";
 import User from "./pages/user/User";
 import Cart from "./pages/cart/Cart";
 import Login from "./pages/login/Login";
@@ -43,6 +44,7 @@ function App() {
           <Route path="/products" element={<Products />} />
           <Route path="/products/:slug" element={<ProductDetail />} />
           <Route path="/blogs" element={<Blogs />} />
+          <Route path="/blogs/:slug" element={<BlogPost />} />
           <Route
             path="/user"
             element={
