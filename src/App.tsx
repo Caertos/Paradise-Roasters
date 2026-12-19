@@ -17,6 +17,7 @@ import ProductDetail from "./pages/product-detail/ProductDetail";
 import Blogs from "./pages/blogs/Blogs";
 import BlogPost from "./pages/blog-post/BlogPost";
 import AdminBlogList from "./pages/admin/blog/AdminBlogList";
+import AdminPostEditor from "./pages/admin/blog/AdminPostEditor";
 import User from "./pages/user/User";
 import Cart from "./pages/cart/Cart";
 import Login from "./pages/login/Login";
@@ -52,6 +53,22 @@ function App() {
             element={
               <AdminRoute>
                 <AdminBlogList />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/blog/new"
+            element={
+              <AdminRoute>
+                <AdminPostEditor />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/blog/:id/edit"
+            element={
+              <AdminRoute>
+                <AdminPostEditor />
               </AdminRoute>
             }
           />
