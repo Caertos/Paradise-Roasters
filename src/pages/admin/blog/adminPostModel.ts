@@ -420,6 +420,31 @@ export function localInputToIso(value: string): string | null {
   return date.toISOString();
 }
 
+/** True when an HTML5 drag carries desktop files rather than text. */
+export function dataTransferHasFiles(
+  transfer: DataTransfer | null | undefined,
+): boolean {
+  if (!transfer || !transfer.types) return false;
+  return Array.from(transfer.types).includes("Files");
+}
+
+/** Files carried by an HTML5 drop, in transfer order. */
+export function filesFromDataTransfer(
+  transfer: DataTransfer | null | undefined,
+): File[] {
+  if (!transfer) return [];
+  const files = transfer.files ? Array.from(transfer.files) : [];
+  if (files.length > 0) return files;
+  const items = transfer.items ? Array.from(transfer.items) : [];
+  const result: File[] = [];
+  for (const item of items) {
+    if (item.kind !== "file" || typeof item.getAsFile !== "function") continue;
+    const file = item.getAsFile();
+    if (file) result.push(file);
+  }
+  return result;
+}
+
 /** Message for a failed upload, preferring the API field error when present. */
 export function uploadErrorMessage(caught: unknown): string {
   if (caught instanceof ApiError) {

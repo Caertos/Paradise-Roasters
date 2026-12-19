@@ -20,6 +20,7 @@ import BlockEditor from "./BlockEditor";
 import {
   buildPostPayload,
   createBlankForm,
+  dataTransferHasFiles,
   formFromDetail,
   isoToLocalInput,
   localInputToIso,
@@ -55,6 +56,33 @@ function useDocumentTitle(title: string) {
   }, [title]);
 }
 
+function isInsideEditorCanvas(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest("[data-blog-editor-canvas]") !== null
+  );
+}
+
+/**
+ * While the editor is mounted, stop the browser from navigating away when
+ * files are dropped outside the block canvas. The canvas handles its own drops.
+ */
+function useWindowFileDropGuard() {
+  useEffect(() => {
+    function guard(event: DragEvent) {
+      if (!dataTransferHasFiles(event.dataTransfer)) return;
+      if (isInsideEditorCanvas(event.target)) return;
+      event.preventDefault();
+    }
+    window.addEventListener("dragover", guard);
+    window.addEventListener("drop", guard);
+    return () => {
+      window.removeEventListener("dragover", guard);
+      window.removeEventListener("drop", guard);
+    };
+  }, []);
+}
+
 function parsePostId(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null;
   const value = Number(raw);
@@ -79,6 +107,7 @@ export default function AdminPostEditor() {
   const { id } = useParams<{ id?: string }>();
   const isNew = id === undefined;
   useDocumentTitle(isNew ? NEW_TITLE : EDIT_TITLE);
+  useWindowFileDropGuard();
 
   return (
     <div className="post-editor page-bg">

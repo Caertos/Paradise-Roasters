@@ -1,5 +1,6 @@
 import {
   cleanup,
+  createEvent,
   fireEvent,
   render,
   screen,
@@ -157,6 +158,55 @@ async function fillRequiredFields(
     options.excerpt ?? "A short summary.",
   );
   setParagraphText(options.body ?? "Hello world");
+}
+
+function slotElement(index: number): HTMLElement {
+  const element = document.querySelector<HTMLElement>(
+    `[data-slot-index="${index}"]`,
+  );
+  if (!element) throw new Error(`Missing insertion slot ${index}.`);
+  return element;
+}
+
+function makeDataTransfer(
+  options: { files?: File[]; types?: string[] } = {},
+): DataTransfer {
+  const files = options.files ?? [];
+  const types = options.types ?? (files.length > 0 ? ["Files"] : []);
+  const store = new Map<string, string>();
+  const transfer = {
+    types,
+    files,
+    items: files.map((file) => ({
+      kind: "file",
+      type: file.type,
+      getAsFile: () => file,
+    })),
+    setData: (type: string, value: string) => {
+      store.set(type, value);
+    },
+    getData: (type: string) => store.get(type) ?? "",
+    clearData: () => {
+      store.clear();
+    },
+    effectAllowed: "none",
+    dropEffect: "none",
+  };
+  return transfer as unknown as DataTransfer;
+}
+
+function uploadedMediaFor(id: number, name: string): UploadedBlogMedia {
+  return {
+    id,
+    urls: {
+      sm: `http://api.test/storage/posts/media/drop${id}/sm.webp`,
+      md: `http://api.test/storage/posts/media/drop${id}/md.webp`,
+      lg: `http://api.test/storage/posts/media/drop${id}/lg.webp`,
+    },
+    width: 1200,
+    height: 800,
+    original_name: name,
+  };
 }
 
 beforeEach(() => {
@@ -802,5 +852,142 @@ describe("AdminPostEditor — editing an existing post", () => {
       expect(screen.getByRole("button", { name: "Save" })).toBeEnabled(),
     );
     expect(screen.getByRole("status")).toHaveTextContent("Post saved.");
+  });
+});
+
+describe("AdminPostEditor — dropping image files", () => {
+  it("drops files between blocks, uploads them in order and saves the payload with the images in place", async () => {
+    uploadBlogMediaMock.mockImplementation((file: File) =>
+      Promise.resolve(
+        uploadedMediaFor(file.name === "one.jpg" ? 71 : 72, file.name),
+      ),
+    );
+    createAdminPostMock.mockResolvedValueOnce({
+      ...detail,
+      id: 42,
+      status: "draft",
+      published_at: null,
+      is_featured: false,
+      blocks: [],
+    });
+    renderEditor("/admin/blog/new");
+    const user = userEvent.setup();
+
+    await user.type(screen.getByLabelText("Title"), "Dropped images");
+    await user.type(screen.getByLabelText("Excerpt"), "A short summary.");
+    setParagraphText("First", blockItems()[0]);
+    await user.selectOptions(screen.getByLabelText("Block type"), "paragraph");
+    await user.click(screen.getByRole("button", { name: "Add block" }));
+    expect(blockItems()).toHaveLength(2);
+    setParagraphText("Second", blockItems()[1]);
+
+    const first = new File(["one"], "one.jpg", { type: "image/jpeg" });
+    const second = new File(["two"], "two.png", { type: "image/png" });
+    const transfer = makeDataTransfer({ files: [first, second] });
+    fireEvent.dragOver(slotElement(1), { dataTransfer: transfer });
+    fireEvent.drop(slotElement(1), { dataTransfer: transfer });
+
+    await waitFor(() => expect(blockItems()).toHaveLength(4));
+    expect(uploadBlogMediaMock).toHaveBeenCalledTimes(2);
+    expect(uploadBlogMediaMock).toHaveBeenNthCalledWith(1, first);
+    expect(uploadBlogMediaMock).toHaveBeenNthCalledWith(2, second);
+
+    expect(
+      within(blockItems()[0]).getByRole("textbox", { name: /Paragraph text/ }),
+    ).toHaveTextContent("First");
+    expect(
+      within(blockItems()[3]).getByRole("textbox", { name: /Paragraph text/ }),
+    ).toHaveTextContent("Second");
+    expect(
+      within(blockItems()[1]).getByRole("img", { name: "Image preview" }),
+    ).toHaveAttribute("src", uploadedMediaFor(71, "one.jpg").urls.md);
+    expect(
+      within(blockItems()[2]).getByRole("img", { name: "Image preview" }),
+    ).toHaveAttribute("src", uploadedMediaFor(72, "two.png").urls.md);
+
+    await user.type(
+      within(blockItems()[1]).getByLabelText("Alt text"),
+      "Dropped one",
+    );
+    await user.type(
+      within(blockItems()[2]).getByLabelText("Alt text"),
+      "Dropped two",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(createAdminPostMock).toHaveBeenCalledTimes(1);
+    const payload = createAdminPostMock.mock.calls[0][0];
+    expect(payload.blocks).toEqual([
+      { type: "paragraph", html: "First" },
+      { type: "image", media_id: 71, alt: "Dropped one", caption: null },
+      { type: "image", media_id: 72, alt: "Dropped two", caption: null },
+      { type: "paragraph", html: "Second" },
+    ]);
+  });
+
+  it("keeps the form intact and shows the API message when a dropped upload fails", async () => {
+    const message = "The file field must be a file of type: jpeg, png, webp.";
+    uploadBlogMediaMock
+      .mockResolvedValueOnce(uploadedMediaFor(81, "good.jpg"))
+      .mockRejectedValueOnce(new ApiError(422, message, { file: [message] }));
+    renderEditor("/admin/blog/new");
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Title"), "Keep me");
+    await user.type(screen.getByLabelText("Excerpt"), "Keep excerpt");
+    setParagraphText("Keep body", blockItems()[0]);
+
+    const good = new File(["good"], "good.jpg", { type: "image/jpeg" });
+    const bad = new File(["bad"], "bad.jpg", { type: "image/jpeg" });
+    const transfer = makeDataTransfer({ files: [good, bad] });
+    fireEvent.dragOver(slotElement(1), { dataTransfer: transfer });
+    fireEvent.drop(slotElement(1), { dataTransfer: transfer });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(blockItems()).toHaveLength(1);
+    expect(screen.getByLabelText("Title")).toHaveValue("Keep me");
+    expect(screen.getByLabelText("Excerpt")).toHaveValue("Keep excerpt");
+    expect(
+      screen.getByRole("textbox", { name: /Paragraph text/ }),
+    ).toHaveTextContent("Keep body");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("prevents default browser file drops outside the canvas and removes the listeners on unmount", () => {
+    const { unmount } = renderEditor("/admin/blog/new");
+    const file = new File(["one"], "one.jpg", { type: "image/jpeg" });
+    const transfer = makeDataTransfer({ files: [file] });
+
+    const documentOver = createEvent.dragOver(document, {
+      dataTransfer: transfer,
+    });
+    document.dispatchEvent(documentOver);
+    expect(documentOver.defaultPrevented).toBe(true);
+
+    const documentDrop = createEvent.drop(document, {
+      dataTransfer: transfer,
+    });
+    document.dispatchEvent(documentDrop);
+    expect(documentDrop.defaultPrevented).toBe(true);
+    expect(uploadBlogMediaMock).not.toHaveBeenCalled();
+
+    const textTransfer = makeDataTransfer({
+      types: ["text/plain", "text/html"],
+    });
+    const textDrop = createEvent.drop(document, { dataTransfer: textTransfer });
+    document.dispatchEvent(textDrop);
+    expect(textDrop.defaultPrevented).toBe(false);
+
+    const insideTransfer = makeDataTransfer({ files: [file] });
+    const insideOver = createEvent.dragOver(slotElement(0), {
+      dataTransfer: insideTransfer,
+    });
+    fireEvent(slotElement(0), insideOver);
+    expect(insideOver.defaultPrevented).toBe(true);
+    expect(uploadBlogMediaMock).not.toHaveBeenCalled();
+
+    unmount();
+    const afterDrop = createEvent.drop(document, { dataTransfer: transfer });
+    document.dispatchEvent(afterDrop);
+    expect(afterDrop.defaultPrevented).toBe(false);
   });
 });
