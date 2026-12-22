@@ -62,6 +62,13 @@ const Navbar = () => {
         {status === "guest" && guestItems.map(renderLink)}
         {status === "authenticated" && user && (
           <>
+            {user.role === "admin" && (
+              <li className="nav-item">
+                <NavLink to="/admin/blog" className="nav-link" onClick={close}>
+                  Admin
+                </NavLink>
+              </li>
+            )}
             <li className="nav-item">
               <NavLink
                 to="/user"

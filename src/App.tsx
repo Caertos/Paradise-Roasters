@@ -8,12 +8,16 @@ import { useBodyScrollLock } from "./hooks/useBodyScrollLock";
 import { setLoginRedirect } from "./lib/api";
 import GuestRoute from "./auth/GuestRoute";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import AdminRoute from "./auth/AdminRoute";
 import { CartProvider } from "./cart/CartProvider";
 import Home from "./pages/home/Home";
 import About from "./pages/about/About";
 import Products from "./pages/products/Products";
 import ProductDetail from "./pages/product-detail/ProductDetail";
 import Blogs from "./pages/blogs/Blogs";
+import BlogPost from "./pages/blog-post/BlogPost";
+import AdminBlogList from "./pages/admin/blog/AdminBlogList";
+import AdminPostEditor from "./pages/admin/blog/AdminPostEditor";
 import User from "./pages/user/User";
 import Cart from "./pages/cart/Cart";
 import Login from "./pages/login/Login";
@@ -43,6 +47,31 @@ function App() {
           <Route path="/products" element={<Products />} />
           <Route path="/products/:slug" element={<ProductDetail />} />
           <Route path="/blogs" element={<Blogs />} />
+          <Route path="/blogs/:slug" element={<BlogPost />} />
+          <Route
+            path="/admin/blog"
+            element={
+              <AdminRoute>
+                <AdminBlogList />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/blog/new"
+            element={
+              <AdminRoute>
+                <AdminPostEditor />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/blog/:id/edit"
+            element={
+              <AdminRoute>
+                <AdminPostEditor />
+              </AdminRoute>
+            }
+          />
           <Route
             path="/user"
             element={

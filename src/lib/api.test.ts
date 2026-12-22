@@ -194,6 +194,70 @@ describe("api client", () => {
     expect(init?.body).toBe(JSON.stringify({ a: 1 }));
     expect(headerOf(init, "Content-Type")).toBe("application/json");
   });
+
+  it("sends FormData as-is without a JSON Content-Type and keeps auth headers", async () => {
+    api.setAccessToken("abc");
+    fetchMock.mockResolvedValueOnce(json(201, { data: { id: 12 } }));
+
+    const form = new FormData();
+    form.append(
+      "file",
+      new File(["jpeg-bytes"], "bag.jpg", { type: "image/jpeg" }),
+    );
+    form.append("alt", "A bag of coffee");
+
+    await expect(
+      api.apiRequest("/admin/blog-media", { method: "POST", body: form }),
+    ).resolves.toEqual({ data: { id: 12 } });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${BASE}/admin/blog-media`);
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBe(form);
+    expect(init?.body).not.toBe(JSON.stringify(form));
+    expect(headerOf(init, "Content-Type")).toBeNull();
+    expect(headerOf(init, "Accept")).toBe("application/json");
+    expect(headerOf(init, "X-Requested-With")).toBe("XMLHttpRequest");
+    expect(headerOf(init, "Authorization")).toBe("Bearer abc");
+    expect(init?.credentials).toBe("include");
+  });
+
+  it("refreshes and retries a FormData request on 401", async () => {
+    api.setAccessToken("old");
+
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === `${BASE}/auth/refresh`) {
+        return json(200, tokenPayload("new"));
+      }
+      if (headerOf(init, "Authorization") === "Bearer new") {
+        return json(201, { data: { id: 9 } });
+      }
+      return json(401, { message: "Unauthenticated." });
+    });
+
+    const form = new FormData();
+    form.append(
+      "file",
+      new File(["png-bytes"], "bag.png", { type: "image/png" }),
+    );
+
+    await expect(
+      api.apiRequest("/admin/blog-media", { method: "POST", body: form }),
+    ).resolves.toEqual({ data: { id: 9 } });
+
+    const uploads = fetchMock.mock.calls.filter(
+      ([input]) => String(input) === `${BASE}/admin/blog-media`,
+    );
+    expect(uploads).toHaveLength(2);
+    expect(headerOf(uploads[0][1], "Authorization")).toBe("Bearer old");
+    expect(headerOf(uploads[1][1], "Authorization")).toBe("Bearer new");
+    for (const [, init] of uploads) {
+      expect(init?.body).toBe(form);
+      expect(headerOf(init, "Content-Type")).toBeNull();
+    }
+    expect(api.getAccessToken()).toBe("new");
+  });
 });
 
 /** Minimal Web Locks stub: callbacks for the same name run one at a time. */
