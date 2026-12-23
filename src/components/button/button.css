@@ -1,4 +1,5 @@
 .button {
+  display: inline-block;
   font-family: var(--font-body);
   font-size: clamp(0.6rem, 0.9vw, 0.9rem);
   font-weight: 500;
@@ -13,6 +14,7 @@
   outline-offset: 3px;
   padding: 0.4rem 1.2rem;
   cursor: pointer;
+  text-decoration: none;
   transition: background-size 0.4s ease, transform 0.15s;
   width: fit-content;
 }

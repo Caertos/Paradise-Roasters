@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,6 +7,7 @@ import {
   castillo,
   json,
   makePage,
+  makeProduct,
   pendingUntilAborted,
   pinkBourbon,
 } from "@/pages/products/catalogFixtures";
@@ -126,6 +128,55 @@ describe("home product cards", () => {
       expect(scoped.queryByRole("button")).not.toBeInTheDocument();
       expect(scoped.queryByText(/\$/)).not.toBeInTheDocument();
     }
+  });
+
+  it("renders at most the first three featured products", async () => {
+    const blend = makeProduct({ id: 4, slug: "blend", name: "Blend" });
+    const extra = makeProduct({ id: 5, slug: "extra", name: "Extra" });
+    fetchMock.mockResolvedValue(
+      json(200, makePage([castillo, pinkBourbon, blend, extra])),
+    );
+    const { container } = renderHomeProducts();
+
+    await screen.findByRole("link", { name: "Castillo" });
+    expect(screen.getByRole("link", { name: "Blend" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Extra" }),
+    ).not.toBeInTheDocument();
+
+    const order = cards(container).map((el) => el.getAttribute("data-card"));
+    expect(order).toEqual([
+      "castillo",
+      "conch",
+      "turtle",
+      "pink-bourbon",
+      "blend",
+    ]);
+    const productCards = order.filter((id) => id !== "conch" && id !== "turtle");
+    expect(productCards).toHaveLength(3);
+  });
+
+  it("shows an accessible error with a Try again control that reloads", async () => {
+    let fail = true;
+    fetchMock.mockImplementation(async () => {
+      if (fail) return json(500, { message: "Server Error" });
+      return json(200, makePage([castillo]));
+    });
+    const { container } = renderHomeProducts();
+    const user = userEvent.setup();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("We couldn't load the featured products.");
+    expect(container.querySelector('[data-card="conch"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-card="turtle"]')).toBeInTheDocument();
+
+    fail = false;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("link", { name: "Castillo" }),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("reserves the product slots while loading", () => {
