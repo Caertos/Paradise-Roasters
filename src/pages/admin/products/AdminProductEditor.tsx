@@ -47,6 +47,31 @@ const SKELETON_LABEL = "Loading product form";
 const FEATURED_RULE = "Home shows the first three featured products.";
 const FEATURED_HIDDEN_WARNING =
   "Featured on Home, but hidden: customers will not see it.";
+const FIELD_ERROR_SUMMARY = "Please fix the highlighted fields.";
+/** Visual (DOM) order of the editable fields, used to focus the first error. */
+const FIELD_FOCUS_ORDER = [
+  "category_id",
+  "name",
+  "subtitle",
+  "slug",
+  "sku",
+  "tagline",
+  "description",
+  "price_cents",
+  "stock",
+  "weight_grams",
+  "sort_order",
+  "is_active",
+  "is_featured",
+  "roast_level",
+  "grind",
+  "process",
+  "varietal",
+  "origin",
+  "altitude_ft",
+  "tasting_notes",
+  "tasting_summary",
+] as const;
 
 type LoadStatus = "loading" | "success" | "error" | "notfound";
 
@@ -506,6 +531,7 @@ function ProductEditor({
   const errorId = (name: string) => `${baseId}-${name}-error`;
   const hintId = (name: string) => `${baseId}-${name}-hint`;
   const savingRef = useRef(false);
+  const pendingFocusRef = useRef(false);
 
   const [form, setForm] = useState<ProductFormState>(() =>
     initialProduct ? formFromProduct(initialProduct) : createBlankProductForm(),
@@ -520,6 +546,20 @@ function ProductEditor({
   );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pendingFocusRef.current || saving) return;
+    const firstInvalidField = FIELD_FOCUS_ORDER.find(
+      (field) => (fieldErrors[field]?.length ?? 0) > 0,
+    );
+    if (firstInvalidField) {
+      const control = document.getElementById(
+        `${baseId}-${firstInvalidField}`,
+      );
+      if (control instanceof HTMLElement) control.focus();
+    }
+    pendingFocusRef.current = false;
+  }, [baseId, fieldErrors, saving]);
 
   function clearFieldError(key: string) {
     setFieldErrors((current) => {
@@ -561,6 +601,7 @@ function ProductEditor({
 
   async function handleSave() {
     if (savingRef.current) return;
+    pendingFocusRef.current = true;
     const validation = validateProductForm(
       form,
       productId === null ? "create" : "edit",
@@ -593,7 +634,10 @@ function ProductEditor({
       return;
     }
 
-    if (baseline === null) return;
+    if (baseline === null) {
+      pendingFocusRef.current = false;
+      return;
+    }
     const payload = buildUpdatePayload(form, baseline);
     if (Object.keys(payload).length === 0) {
       setStatusMessage(NO_CHANGES_MESSAGE);
@@ -637,6 +681,9 @@ function ProductEditor({
     form.isActive,
     baseline ? baseline.is_visible : null,
   );
+  const hasFieldErrors = Object.values(fieldErrors).some(
+    (messages) => messages.length > 0,
+  );
 
   return (
     <form className="product-editor__form" onSubmit={handleSubmit} noValidate>
@@ -650,6 +697,11 @@ function ProductEditor({
           </p>
         )}
       </div>
+      {hasFieldErrors && (
+        <p className="product-editor__alert" role="alert">
+          {FIELD_ERROR_SUMMARY}
+        </p>
+      )}
       {generalError && (
         <p className="product-editor__alert" role="alert">
           {generalError}

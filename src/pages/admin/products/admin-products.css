@@ -222,7 +222,7 @@
   font-family: var(--font-body);
   font-size: clamp(1rem, 1.35vw, 1.15rem);
   font-weight: 600;
-  color: var(--color-gold);
+  color: var(--color-cream);
   margin: 0;
   line-height: 1.25;
   overflow-wrap: anywhere;

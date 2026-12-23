@@ -150,7 +150,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-gold);
+  color: var(--color-cream);
   margin: 0;
 }
 
@@ -203,6 +203,13 @@
 
 .product-editor__select {
   cursor: pointer;
+}
+
+/* Keep focused fields clear of the fixed navbar when scrolled into view. */
+.product-editor__form input,
+.product-editor__form select,
+.product-editor__form textarea {
+  scroll-margin-top: 8rem;
 }
 
 .product-editor__input--readonly {

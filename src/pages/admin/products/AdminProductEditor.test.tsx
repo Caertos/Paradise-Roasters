@@ -338,7 +338,42 @@ describe("AdminProductEditor — new product", () => {
       "Name is required.",
     );
     expect(screen.getByLabelText("Tagline")).toHaveValue("Keep me");
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please fix the highlighted fields.",
+    );
+  });
+
+  it("focuses the first invalid field and shows the summary alert on an empty submit", async () => {
+    await renderNewEditor();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(createAdminProductMock).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Category")).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please fix the highlighted fields.",
+    );
+    expect(screen.getByText("Choose a category.")).toBeInTheDocument();
+    expect(screen.getByText("Name is required.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a roast level.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a grind.")).toBeInTheDocument();
+  });
+
+  it("focuses the Roast level select when only Roast level and Grind are missing", async () => {
+    await renderNewEditor();
+    const user = userEvent.setup();
+    await fillRequiredFields(user, { roast: "", grind: "" });
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(createAdminProductMock).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Roast level")).toHaveFocus();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please fix the highlighted fields.",
+    );
+    expect(screen.getByText("Choose a roast level.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a grind.")).toBeInTheDocument();
   });
 
   it.each([
@@ -541,9 +576,15 @@ describe("AdminProductEditor — new product", () => {
       "The tasting note field is required.",
     );
 
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Too many images.");
-    expect(alert).not.toHaveTextContent("The name has already been taken.");
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    expect(alerts[0]).toHaveTextContent(
+      "Please fix the highlighted fields.",
+    );
+    expect(alerts[1]).toHaveTextContent("Too many images.");
+    expect(alerts[1]).not.toHaveTextContent(
+      "The name has already been taken.",
+    );
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
@@ -938,8 +979,40 @@ describe("AdminProductEditor — editing an existing product", () => {
     expect(notes).toHaveAccessibleDescription(
       "The tasting note field is required.",
     );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    const alerts = screen.getAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent(
+      "Please fix the highlighted fields.",
+    );
+    expect(alerts[0]).not.toHaveTextContent(
+      "The name field is required.",
+    );
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it("focuses SKU and shows the summary alert after a 422 on sku", async () => {
+    updateAdminProductMock.mockRejectedValueOnce(
+      new ApiError(422, "The given data was invalid.", {
+        sku: ["The sku has already been taken."],
+      }),
+    );
+    await renderEditEditor();
+    const user = userEvent.setup();
+    await replaceValue(user, "SKU", "DUP-SKU");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(screen.getByLabelText("SKU")).toHaveFocus());
+    expect(updateAdminProductMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Please fix the highlighted fields.",
+    );
+    const sku = screen.getByLabelText("SKU");
+    expect(sku).toHaveValue("DUP-SKU");
+    expect(sku).toHaveAttribute("aria-invalid", "true");
+    expect(sku).toHaveAccessibleDescription(
+      "The sku has already been taken.",
+    );
   });
 
   it("keeps the edited content and shows a general alert on network errors", async () => {
