@@ -493,9 +493,19 @@ describe("AdminProductEditor — photos", () => {
     expect(button).toBeDisabled();
     expect(screen.getByLabelText("Alt text for photo 13")).toBeDisabled();
 
+    getAdminProductMock.mockResolvedValueOnce({
+      ...productWithPhotos,
+      images: [
+        { ...secondFront, is_primary: true },
+        { ...frontPrimary, is_primary: false },
+        backPhoto,
+        detailPhoto,
+      ],
+    });
     resolveUpdate({ ...secondFront, is_primary: true });
 
     await waitFor(() => expect(photoIds()).toEqual([13, 11, 12, 14]));
+    expect(getAdminProductMock).toHaveBeenCalledTimes(2);
     const card13 = photoCard(13);
     expect(within(card13).getByText("Primary")).toBeInTheDocument();
     expect(
@@ -528,6 +538,7 @@ describe("AdminProductEditor — photos", () => {
     expect(await within(photoCard(13)).findByRole("alert")).toHaveTextContent(
       "Only a front image can be primary.",
     );
+    expect(getAdminProductMock).toHaveBeenCalledTimes(1);
     expect(photoIds()).toEqual([11, 12, 13, 14]);
     expect(within(photoCard(11)).getByText("Primary")).toBeInTheDocument();
     expect(
@@ -570,6 +581,7 @@ describe("AdminProductEditor — photos", () => {
 
     expect(deleteAdminProductImageMock).toHaveBeenCalledWith(5, 12);
     await waitFor(() => expect(photoIds()).toEqual([11, 13, 14]));
+    expect(getAdminProductMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status")).toHaveTextContent("Photo deleted.");
   });
 
@@ -577,6 +589,10 @@ describe("AdminProductEditor — photos", () => {
     await renderPhotoEditor();
     const user = userEvent.setup();
     deleteAdminProductImageMock.mockResolvedValueOnce(undefined);
+    getAdminProductMock.mockResolvedValueOnce({
+      ...productWithPhotos,
+      images: [{ ...secondFront, is_primary: true }, backPhoto, detailPhoto],
+    });
     const card = photoCard(11);
 
     await user.click(
@@ -588,6 +604,7 @@ describe("AdminProductEditor — photos", () => {
 
     expect(deleteAdminProductImageMock).toHaveBeenCalledWith(5, 11);
     await waitFor(() => expect(photoIds()).toEqual([13, 12, 14]));
+    expect(getAdminProductMock).toHaveBeenCalledTimes(2);
     const card13 = photoCard(13);
     expect(within(card13).getByText("Primary")).toBeInTheDocument();
     expect(
@@ -618,10 +635,175 @@ describe("AdminProductEditor — photos", () => {
     expect(await within(card).findByRole("alert")).toHaveTextContent(
       "We couldn't delete the image right now. Please try again.",
     );
+    expect(getAdminProductMock).toHaveBeenCalledTimes(1);
     expect(photoIds()).toEqual([11, 12, 13, 14]);
     expect(
       within(photoCard(12)).getByRole("button", { name: "Delete photo 12" }),
     ).toBeEnabled();
+  });
+
+  it("uses the server photo order after making C primary, then B primary, then deleting B", async () => {
+    const photoA = makeImage({
+      id: 21,
+      side: "front",
+      alt: "Photo A",
+      is_primary: true,
+    });
+    const photoB = makeImage({ id: 22, side: "front", alt: "Photo B" });
+    const photoC = makeImage({ id: 23, side: "front", alt: "Photo C" });
+    const abcProduct: AdminProduct = {
+      ...baseProduct,
+      images: [photoA, photoB, photoC],
+    };
+    await renderPhotoEditor(abcProduct);
+    const user = userEvent.setup();
+    expect(photoIds()).toEqual([21, 22, 23]);
+    expect(getAdminProductMock).toHaveBeenCalledTimes(1);
+
+    updateAdminProductImageMock.mockResolvedValueOnce({
+      ...photoC,
+      is_primary: true,
+    });
+    getAdminProductMock.mockResolvedValueOnce({
+      ...abcProduct,
+      images: [
+        { ...photoC, is_primary: true },
+        { ...photoA, is_primary: false },
+        photoB,
+      ],
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Make primary: photo 23" }),
+    );
+    await waitFor(() => expect(photoIds()).toEqual([23, 21, 22]));
+    expect(getAdminProductMock).toHaveBeenCalledTimes(2);
+    expect(getAdminProductMock).toHaveBeenLastCalledWith(5);
+    expect(within(photoCard(23)).getByText("Primary")).toBeInTheDocument();
+    expect(within(photoCard(21)).queryByText("Primary")).not.toBeInTheDocument();
+    expect(
+      within(photoCard(21)).getByRole("button", {
+        name: "Make primary: photo 21",
+      }),
+    ).toBeInTheDocument();
+
+    updateAdminProductImageMock.mockResolvedValueOnce({
+      ...photoB,
+      is_primary: true,
+    });
+    getAdminProductMock.mockResolvedValueOnce({
+      ...abcProduct,
+      images: [
+        { ...photoB, is_primary: true },
+        { ...photoA, is_primary: false },
+        photoC,
+      ],
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Make primary: photo 22" }),
+    );
+    await waitFor(() => expect(photoIds()).toEqual([22, 21, 23]));
+    expect(getAdminProductMock).toHaveBeenCalledTimes(3);
+    expect(within(photoCard(22)).getByText("Primary")).toBeInTheDocument();
+    expect(within(photoCard(23)).queryByText("Primary")).not.toBeInTheDocument();
+
+    getAdminProductMock.mockResolvedValueOnce({
+      ...abcProduct,
+      images: [{ ...photoA, is_primary: true }, photoC],
+    });
+    const cardB = photoCard(22);
+    await user.click(
+      within(cardB).getByRole("button", { name: "Delete photo 22" }),
+    );
+    await user.click(
+      within(cardB).getByRole("button", { name: "Confirm delete photo 22" }),
+    );
+    await waitFor(() => expect(photoIds()).toEqual([21, 23]));
+    expect(getAdminProductMock).toHaveBeenCalledTimes(4);
+    expect(within(photoCard(21)).getByText("Primary")).toBeInTheDocument();
+    expect(within(photoCard(23)).queryByText("Primary")).not.toBeInTheDocument();
+    expect(
+      within(photoCard(21)).queryByRole("button", { name: /make primary/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the local photo order and warns to reload when the refresh fails after making a photo primary", async () => {
+    await renderPhotoEditor();
+    const user = userEvent.setup();
+    getAdminProductMock.mockRejectedValueOnce(new Error("Refresh down"));
+
+    await user.click(
+      screen.getByRole("button", { name: "Make primary: photo 13" }),
+    );
+
+    await waitFor(() => expect(photoIds()).toEqual([13, 11, 12, 14]));
+    expect(within(photoCard(13)).getByText("Primary")).toBeInTheDocument();
+    expect(within(photoCard(11)).queryByText("Primary")).not.toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /reload the page/i,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Primary photo updated.",
+    );
+  });
+
+  it("keeps the local photo change and warns to reload when the refresh fails after deleting the primary", async () => {
+    await renderPhotoEditor();
+    const user = userEvent.setup();
+    getAdminProductMock.mockRejectedValueOnce(new Error("Refresh down"));
+    const card = photoCard(11);
+
+    await user.click(
+      within(card).getByRole("button", { name: "Delete photo 11" }),
+    );
+    await user.click(
+      within(card).getByRole("button", { name: "Confirm delete photo 11" }),
+    );
+
+    await waitFor(() => expect(photoIds()).toEqual([13, 12, 14]));
+    expect(within(photoCard(13)).getByText("Primary")).toBeInTheDocument();
+    expect(screen.getAllByText("Primary")).toHaveLength(1);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /reload the page/i,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Photo deleted.");
+  });
+
+  it("keeps unsaved metadata fields and the baseline when a photo refresh returns a different product", async () => {
+    await renderPhotoEditor();
+    const user = userEvent.setup();
+    const name = screen.getByLabelText("Name");
+    await user.clear(name);
+    await user.type(name, "Unsaved draft name");
+    getAdminProductMock.mockResolvedValueOnce({
+      ...productWithPhotos,
+      name: "Server name",
+      stock: 99,
+      images: [
+        { ...secondFront, is_primary: true },
+        backPhoto,
+        detailPhoto,
+        { ...frontPrimary, is_primary: false, alt: "Server alt for photo 11" },
+      ],
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: "Make primary: photo 13" }),
+    );
+
+    await waitFor(() => expect(photoIds()).toEqual([13, 12, 14, 11]));
+    expect(getAdminProductMock).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByRole("img", { name: "Server alt for photo 11" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Unsaved draft name");
+    expect(screen.getByLabelText("Stock")).toHaveValue("12");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateAdminProductMock).toHaveBeenCalledTimes(1);
+    expect(updateAdminProductMock).toHaveBeenCalledWith(5, {
+      name: "Unsaved draft name",
+    });
   });
 
   it("shows only a note on the new product page and makes no photo request", async () => {

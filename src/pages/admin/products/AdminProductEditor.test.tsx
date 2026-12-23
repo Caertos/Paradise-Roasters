@@ -87,12 +87,31 @@ const createdProduct: AdminProduct = {
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location">{location.pathname}</div>;
+  return (
+    <div>
+      <div data-testid="location">{location.pathname}</div>
+      <div data-testid="location-url">
+        {location.pathname}
+        {location.search}
+      </div>
+      <div data-testid="location-state">{JSON.stringify(location.state)}</div>
+    </div>
+  );
 }
 
-function renderEditor(path: string) {
+function renderEditor(path: string, state?: unknown) {
+  let entry: string | { pathname: string; search: string; state: unknown } =
+    path;
+  if (state !== undefined) {
+    const [pathname, search] = path.split("?", 2);
+    entry = {
+      pathname,
+      search: search ? `?${search}` : "",
+      state,
+    };
+  }
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/admin/products/new" element={<AdminProductEditor />} />
         <Route
@@ -327,9 +346,10 @@ describe("AdminProductEditor — new product", () => {
     ["20", 2000],
     ["20.5", 2050],
   ])(
-    "creates a product converting the price %s to %d cents and navigates to the edit page",
+    "creates a product converting the price %s to %d cents, navigates to the edit page and reloads it from the API",
     async (price, cents) => {
       await renderNewEditor();
+      getAdminProductMock.mockResolvedValue(createdProduct);
       const user = userEvent.setup();
       await fillRequiredFields(user, { price });
 
@@ -350,10 +370,15 @@ describe("AdminProductEditor — new product", () => {
       expect(await screen.findByText("Product saved.")).toBeInTheDocument();
       expect(screen.getByRole("status")).toHaveTextContent("Product saved.");
       expect(document.title).toBe("Edit product — Products admin — Paradise Roasters");
-      expect(getAdminProductMock).not.toHaveBeenCalled();
-      expect(listAdminCategoriesMock).toHaveBeenCalledTimes(1);
+      expect(getAdminProductMock).toHaveBeenCalledTimes(1);
+      expect(getAdminProductMock.mock.calls[0]?.[0]).toBe(42);
+      expect(listAdminCategoriesMock).toHaveBeenCalledTimes(2);
       expect(screen.getByLabelText("Category")).toHaveValue("1");
       expect(screen.getByLabelText("Name")).toHaveValue("Kenya AA");
+      await waitFor(() =>
+        expect(screen.getByTestId("location-state")).toHaveTextContent("null"),
+      );
+      expect(screen.getByText("Product saved.")).toBeInTheDocument();
     },
   );
 
@@ -554,6 +579,94 @@ describe("AdminProductEditor — new product", () => {
 });
 
 describe("AdminProductEditor — editing an existing product", () => {
+  it("loads the product and categories from the API even when history state carries stale data", async () => {
+    const staleProduct: AdminProduct = {
+      ...product,
+      name: "Stale product",
+      price_cents: 999,
+      images: [],
+    };
+    const staleCategories: AdminCategory[] = [
+      { id: 99, slug: "stale", name: "Stale category", is_active: true },
+    ];
+    const apiProduct: AdminProduct = {
+      ...product,
+      price_cents: 2499,
+      images: [
+        {
+          id: 77,
+          side: "front",
+          alt: "Fresh front photo",
+          is_primary: true,
+          urls: {
+            sm: "/images/sm.webp",
+            md: "/images/md.webp",
+            lg: "/images/lg.webp",
+            png: "/images/png.png",
+          },
+        },
+      ],
+    };
+    getAdminProductMock.mockResolvedValueOnce(apiProduct);
+
+    renderEditor("/admin/products/5/edit", {
+      product: staleProduct,
+      categories: staleCategories,
+      saved: true,
+    });
+
+    expect(await screen.findByLabelText("Name")).toHaveValue(product.name);
+    expect(getAdminProductMock).toHaveBeenCalledTimes(1);
+    expect(getAdminProductMock.mock.calls[0]?.[0]).toBe(5);
+    expect(listAdminCategoriesMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Price (USD)")).toHaveValue("24.99");
+    expect(screen.queryByDisplayValue("9.99")).not.toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Stale product")).not.toBeInTheDocument();
+    const photo = screen.getByRole("img", { name: "Fresh front photo" });
+    expect(photo).toHaveAttribute("src", "/images/sm.webp");
+    expect(screen.getByLabelText("Alt text for photo 77")).toHaveValue(
+      "Fresh front photo",
+    );
+    const category = screen.getByLabelText("Category") as HTMLSelectElement;
+    expect(
+      within(category)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Select a category", "Coffee", "Decaf (inactive)"]);
+  });
+
+  it("consumes the saved notice once and clears the history state while keeping the message visible", async () => {
+    renderEditor("/admin/products/5/edit?tab=basics", { saved: true });
+
+    expect(await screen.findByText("Product saved.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Product saved.");
+    await waitFor(() =>
+      expect(screen.getByTestId("location-state")).toHaveTextContent("null"),
+    );
+    expect(screen.getByTestId("location-url")).toHaveTextContent(
+      "/admin/products/5/edit?tab=basics",
+    );
+    expect(screen.getByText("Product saved.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Product saved.");
+    expect(getAdminProductMock).toHaveBeenCalledTimes(1);
+    expect(listAdminCategoriesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears legacy product and categories history state without treating it as a saved notice", async () => {
+    renderEditor("/admin/products/5/edit", {
+      product,
+      categories,
+    });
+
+    expect(await screen.findByLabelText("Name")).toHaveValue(product.name);
+    await waitFor(() =>
+      expect(screen.getByTestId("location-state")).toHaveTextContent("null"),
+    );
+    expect(screen.queryByText("Product saved.")).not.toBeInTheDocument();
+    expect(getAdminProductMock).toHaveBeenCalledTimes(1);
+    expect(listAdminCategoriesMock).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a loading skeleton while fetching, sets the title and aborts on unmount", () => {
     getAdminProductMock.mockImplementation(
       () => new Promise<AdminProduct>(() => {}),

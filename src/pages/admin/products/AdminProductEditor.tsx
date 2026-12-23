@@ -67,24 +67,6 @@ function parseProductId(raw: string): number | null {
   return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
-function readStateProduct(
-  state: unknown,
-  productId: number,
-): AdminProduct | null {
-  if (!state || typeof state !== "object") return null;
-  const candidate = (state as { product?: unknown }).product;
-  if (!candidate || typeof candidate !== "object") return null;
-  const product = candidate as Partial<AdminProduct>;
-  if (product.id !== productId) return null;
-  return product as AdminProduct;
-}
-
-function readStateCategories(state: unknown): AdminCategory[] | null {
-  if (!state || typeof state !== "object") return null;
-  const candidate = (state as { categories?: unknown }).categories;
-  return Array.isArray(candidate) ? (candidate as AdminCategory[]) : null;
-}
-
 function readSavedFlag(state: unknown): boolean {
   if (!state || typeof state !== "object") return false;
   return (state as { saved?: unknown }).saved === true;
@@ -180,60 +162,57 @@ function EditLoader({ idParam }: { idParam: string }) {
 
 function EditProductLoader({ productId }: { productId: number }) {
   const location = useLocation();
-  const stateProduct = readStateProduct(location.state, productId);
-  const stateCategories = readStateCategories(location.state);
-  const stateReady = stateProduct !== null && stateCategories !== null;
-  const [product, setProduct] = useState<AdminProduct | null>(stateProduct);
-  const [categories, setCategories] = useState<AdminCategory[] | null>(
-    stateCategories,
-  );
-  const [loadStatus, setLoadStatus] = useState<LoadStatus>(
-    stateReady ? "success" : "loading",
-  );
+  const navigate = useNavigate();
+  const [product, setProduct] = useState<AdminProduct | null>(null);
+  const [categories, setCategories] = useState<AdminCategory[] | null>(null);
+  const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const [initialSaved] = useState(() => readSavedFlag(location.state));
+  const hasHistoryState =
+    location.state !== null && location.state !== undefined;
 
   useEffect(() => {
-    if (stateReady && attempt === 0) return;
+    if (!hasHistoryState) return;
+    navigate(
+      { pathname: location.pathname, search: location.search },
+      { replace: true, state: null },
+    );
+  }, [hasHistoryState, navigate, location.pathname, location.search]);
+
+  useEffect(() => {
     const controller = new AbortController();
     let active = true;
 
-    const productPromise = stateProduct
-      ? Promise.resolve(stateProduct)
-      : getAdminProduct(productId, controller.signal);
-    const categoriesPromise = stateCategories
-      ? Promise.resolve(stateCategories)
-      : listAdminCategories(controller.signal);
-
-    Promise.all([settle(productPromise), settle(categoriesPromise)]).then(
-      ([productResult, categoriesResult]) => {
-        if (!active) return;
-        if (!productResult.ok) {
-          if (
-            productResult.error instanceof ApiError &&
-            productResult.error.status === 404
-          ) {
-            setLoadStatus("notfound");
-          } else {
-            setLoadStatus("error");
-          }
-          return;
-        }
-        if (!categoriesResult.ok) {
+    Promise.all([
+      settle(getAdminProduct(productId, controller.signal)),
+      settle(listAdminCategories(controller.signal)),
+    ]).then(([productResult, categoriesResult]) => {
+      if (!active) return;
+      if (!productResult.ok) {
+        if (
+          productResult.error instanceof ApiError &&
+          productResult.error.status === 404
+        ) {
+          setLoadStatus("notfound");
+        } else {
           setLoadStatus("error");
-          return;
         }
-        setProduct(productResult.value);
-        setCategories(categoriesResult.value);
-        setLoadStatus("success");
-      },
-    );
+        return;
+      }
+      if (!categoriesResult.ok) {
+        setLoadStatus("error");
+        return;
+      }
+      setProduct(productResult.value);
+      setCategories(categoriesResult.value);
+      setLoadStatus("success");
+    });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [productId, attempt, stateProduct, stateCategories, stateReady]);
+  }, [productId, attempt]);
 
   function retry() {
     setLoadStatus("loading");
@@ -604,7 +583,7 @@ function ProductEditor({
         const created = await createAdminProduct(payload);
         navigate(`/admin/products/${created.id}/edit`, {
           replace: true,
-          state: { product: created, categories, saved: true },
+          state: { saved: true },
         });
       } catch (caught) {
         applySaveError(caught);

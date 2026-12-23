@@ -11,6 +11,7 @@ import { ApiError } from "../../../lib/api";
 import type { ImageSide } from "../../../lib/catalogApi";
 import {
   deleteAdminProductImage,
+  getAdminProduct,
   updateAdminProductImage,
   uploadAdminProductImage,
   type AdminProductImage,
@@ -37,6 +38,8 @@ const ALT_FALLBACK = "We couldn't save the alt text. Please try again.";
 const PRIMARY_FALLBACK =
   "We couldn't make this photo primary. Please try again.";
 const DELETE_FALLBACK = "We couldn't delete the photo. Please try again.";
+const REFRESH_WARNING =
+  "We couldn't refresh the photo list. Reload the page to see the latest photo order and primary photo.";
 const UPLOAD_STATUS = "Photo uploaded.";
 const ALT_STATUS = "Alt text saved.";
 const PRIMARY_STATUS = "Primary photo updated.";
@@ -86,6 +89,17 @@ export default function AdminProductPhotos({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [refreshWarning, setRefreshWarning] = useState<string | null>(null);
+
+  async function refreshImages(): Promise<void> {
+    try {
+      const refreshed = await getAdminProduct(productId);
+      setImages(refreshed.images);
+      setRefreshWarning(null);
+    } catch {
+      setRefreshWarning(REFRESH_WARNING);
+    }
+  }
 
   const fileError = fieldErrors.file?.join(" ") ?? null;
   const sideError = fieldErrors.side?.join(" ") ?? null;
@@ -304,6 +318,11 @@ export default function AdminProductPhotos({
           {uploadError}
         </p>
       )}
+      {refreshWarning && (
+        <p className="product-editor__warning" role="alert">
+          {refreshWarning}
+        </p>
+      )}
 
       {images.length === 0 ? (
         <p className="product-photos__empty">No photos yet.</p>
@@ -316,6 +335,7 @@ export default function AdminProductPhotos({
               image={image}
               setImages={setImages}
               onAnnounce={(message) => setStatusMessage(message)}
+              onRefreshImages={refreshImages}
             />
           ))}
         </ul>
@@ -329,6 +349,7 @@ interface PhotoCardProps {
   image: AdminProductImage;
   setImages: Dispatch<SetStateAction<AdminProductImage[]>>;
   onAnnounce: (message: string) => void;
+  onRefreshImages: () => Promise<void>;
 }
 
 function PhotoCard({
@@ -336,6 +357,7 @@ function PhotoCard({
   image,
   setImages,
   onAnnounce,
+  onRefreshImages,
 }: PhotoCardProps) {
   const altId = useId();
   const altErrorId = `${altId}-error`;
@@ -416,6 +438,7 @@ function PhotoCard({
       });
       setImages((current) => replaceImage(current, updated));
       onAnnounce(PRIMARY_STATUS);
+      await onRefreshImages();
     } catch (caught) {
       setActionError(actionErrorMessage(caught, PRIMARY_FALLBACK));
     }
@@ -433,6 +456,7 @@ function PhotoCard({
       await deleteAdminProductImage(productId, image.id);
       setImages((current) => removeImage(current, image.id));
       onAnnounce(DELETE_STATUS);
+      if (image.is_primary) await onRefreshImages();
     } catch (caught) {
       setActionError(actionErrorMessage(caught, DELETE_FALLBACK));
     }
