@@ -5,6 +5,7 @@ import {
   type ChangeEvent,
   type Dispatch,
   type KeyboardEvent,
+  type RefObject,
   type SetStateAction,
 } from "react";
 import { ApiError } from "../../../lib/api";
@@ -60,6 +61,54 @@ function actionErrorMessage(caught: unknown, fallback: string): string {
   return fallback;
 }
 
+function fieldErrorMessage(messages?: string[]): string | null {
+  return messages?.join(" ") ?? null;
+}
+
+function withoutUploadFieldError(
+  errors: PhotoUploadFieldErrors,
+  key: keyof PhotoUploadFieldErrors,
+): PhotoUploadFieldErrors {
+  if (!(key in errors)) return errors;
+  const next = { ...errors };
+  delete next[key];
+  return next;
+}
+
+function firstFileOf(files: FileList | null): File | null {
+  return files?.[0] ?? null;
+}
+
+interface UploadFailure {
+  fields: PhotoUploadFieldErrors;
+  message: string | null;
+}
+
+function resolveUploadFailure(caught: unknown): UploadFailure {
+  if (
+    caught instanceof ApiError &&
+    caught.status === 422 &&
+    caught.errors &&
+    Object.keys(caught.errors).length > 0
+  ) {
+    const { fields, general } = partitionPhotoUploadErrors(caught.errors);
+    if (general.length > 0) {
+      return { fields, message: general.join(" ") };
+    }
+    if (Object.keys(fields).length === 0) {
+      return { fields, message: caught.message || UPLOAD_FALLBACK };
+    }
+    return { fields, message: null };
+  }
+  return {
+    fields: {},
+    message:
+      caught instanceof ApiError && caught.message
+        ? caught.message
+        : UPLOAD_FALLBACK,
+  };
+}
+
 /**
  * Photos section of the product editor: upload, edit alt text, make a front
  * photo primary, and delete with inline confirmation.
@@ -73,21 +122,7 @@ export default function AdminProductPhotos({
   const ids = {
     title: `${baseId}-title`,
     hint: `${baseId}-hint`,
-    file: `${baseId}-file`,
-    fileError: `${baseId}-file-error`,
-    side: `${baseId}-side`,
-    sideError: `${baseId}-side-error`,
-    alt: `${baseId}-alt`,
-    altError: `${baseId}-alt-error`,
   };
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const uploadingRef = useRef(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [side, setSide] = useState<ImageSide | "">("");
-  const [alt, setAlt] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<PhotoUploadFieldErrors>({});
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [refreshWarning, setRefreshWarning] = useState<string | null>(null);
 
@@ -101,49 +136,101 @@ export default function AdminProductPhotos({
     }
   }
 
-  const fileError = fieldErrors.file?.join(" ") ?? null;
-  const sideError = fieldErrors.side?.join(" ") ?? null;
-  const altError = fieldErrors.alt?.join(" ") ?? null;
+  return (
+    <section
+      className="product-editor__section product-photos"
+      aria-labelledby={ids.title}
+    >
+      <h2 id={ids.title} className="product-editor__section-title">
+        Photos
+      </h2>
+      <p id={ids.hint} className="product-editor__hint">
+        {PHOTOS_HELP}
+      </p>
+
+      <PhotoUploadForm
+        productId={productId}
+        setImages={setImages}
+        hintId={ids.hint}
+        statusMessage={statusMessage}
+        onStatusMessage={setStatusMessage}
+      />
+
+      {refreshWarning && (
+        <p className="product-editor__warning" role="alert">
+          {refreshWarning}
+        </p>
+      )}
+
+      {images.length === 0 ? (
+        <p className="product-photos__empty">No photos yet.</p>
+      ) : (
+        <ul className="product-photos__list" aria-label="Product photos">
+          {images.map((image) => (
+            <PhotoCard
+              key={image.id}
+              productId={productId}
+              image={image}
+              setImages={setImages}
+              onAnnounce={(message) => setStatusMessage(message)}
+              onRefreshImages={refreshImages}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+interface PhotoUploadFormProps {
+  productId: number;
+  setImages: Dispatch<SetStateAction<AdminProductImage[]>>;
+  hintId: string;
+  statusMessage: string | null;
+  onStatusMessage: (message: string | null) => void;
+}
+
+function PhotoUploadForm({
+  productId,
+  setImages,
+  hintId,
+  statusMessage,
+  onStatusMessage,
+}: PhotoUploadFormProps) {
+  const baseId = useId();
+  const ids = {
+    file: `${baseId}-file`,
+    fileError: `${baseId}-file-error`,
+    side: `${baseId}-side`,
+    sideError: `${baseId}-side-error`,
+    alt: `${baseId}-alt`,
+    altError: `${baseId}-alt-error`,
+  };
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<File | null>(null);
+  const uploadingRef = useRef(false);
+  const [side, setSide] = useState<ImageSide | "">("");
+  const [alt, setAlt] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<PhotoUploadFieldErrors>({});
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  const fileError = fieldErrorMessage(fieldErrors.file);
+  const sideError = fieldErrorMessage(fieldErrors.side);
+  const altError = fieldErrorMessage(fieldErrors.alt);
 
   function clearFieldError(key: keyof PhotoUploadFieldErrors) {
-    setFieldErrors((current) => {
-      if (!(key in current)) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
-  }
-
-  function applyUploadError(caught: unknown) {
-    if (
-      caught instanceof ApiError &&
-      caught.status === 422 &&
-      caught.errors &&
-      Object.keys(caught.errors).length > 0
-    ) {
-      const { fields, general } = partitionPhotoUploadErrors(caught.errors);
-      setFieldErrors(fields);
-      if (general.length > 0) {
-        setUploadError(general.join(" "));
-      } else if (Object.keys(fields).length === 0) {
-        setUploadError(caught.message || UPLOAD_FALLBACK);
-      }
-      return;
-    }
-    setUploadError(
-      caught instanceof ApiError && caught.message
-        ? caught.message
-        : UPLOAD_FALLBACK,
-    );
+    setFieldErrors((current) => withoutUploadFieldError(current, key));
   }
 
   async function submitUpload() {
     if (uploadingRef.current) return;
+    const file = fileRef.current;
     const validation = validatePhotoUpload({ file, side, alt });
     if (Object.keys(validation).length > 0) {
       setFieldErrors(validation);
       setUploadError(null);
-      setStatusMessage(null);
+      onStatusMessage(null);
       return;
     }
     if (file === null || side === "") return;
@@ -152,7 +239,7 @@ export default function AdminProductPhotos({
     setUploading(true);
     setFieldErrors({});
     setUploadError(null);
-    setStatusMessage(null);
+    onStatusMessage(null);
     try {
       const uploaded = await uploadAdminProductImage(productId, {
         file,
@@ -160,20 +247,22 @@ export default function AdminProductPhotos({
         alt: alt.trim(),
       });
       setImages((current) => addImage(current, uploaded));
-      setFile(null);
+      fileRef.current = null;
       setSide("");
       setAlt("");
       if (fileInputRef.current) fileInputRef.current.value = "";
-      setStatusMessage(UPLOAD_STATUS);
+      onStatusMessage(UPLOAD_STATUS);
     } catch (caught) {
-      applyUploadError(caught);
+      const outcome = resolveUploadFailure(caught);
+      setFieldErrors(outcome.fields);
+      setUploadError(outcome.message);
     }
     uploadingRef.current = false;
     setUploading(false);
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    setFile(event.target.files?.[0] ?? null);
+    fileRef.current = firstFileOf(event.target.files);
     clearFieldError("file");
     setUploadError(null);
   }
@@ -197,17 +286,7 @@ export default function AdminProductPhotos({
   }
 
   return (
-    <section
-      className="product-editor__section product-photos"
-      aria-labelledby={ids.title}
-    >
-      <h2 id={ids.title} className="product-editor__section-title">
-        Photos
-      </h2>
-      <p id={ids.hint} className="product-editor__hint">
-        {PHOTOS_HELP}
-      </p>
-
+    <>
       <div
         className="product-photos__upload"
         role="group"
@@ -215,81 +294,33 @@ export default function AdminProductPhotos({
       >
         <h3 className="product-photos__subtitle">Add a photo</h3>
         <div className="product-photos__upload-grid">
-          <div className="product-editor__field">
-            <label className="product-editor__label" htmlFor={ids.file}>
-              Photo file
-            </label>
-            <input
-              ref={fileInputRef}
-              id={ids.file}
-              name="file"
-              type="file"
-              className={`product-photos__file${fileError ? " product-editor__input--invalid" : ""}`}
-              accept={PHOTO_ACCEPT}
-              disabled={uploading}
-              aria-invalid={fileError ? true : undefined}
-              aria-describedby={fileError ? ids.fileError : ids.hint}
-              onChange={handleFileChange}
-            />
-            {fileError && (
-              <p id={ids.fileError} className="product-editor__field-error">
-                {fileError}
-              </p>
-            )}
-          </div>
-
-          <div className="product-editor__field">
-            <label className="product-editor__label" htmlFor={ids.side}>
-              Side
-            </label>
-            <select
-              id={ids.side}
-              name="side"
-              className={`product-editor__input product-editor__select${sideError ? " product-editor__input--invalid" : ""}`}
-              value={side}
-              disabled={uploading}
-              aria-invalid={sideError ? true : undefined}
-              aria-describedby={sideError ? ids.sideError : undefined}
-              onChange={handleSideChange}
-            >
-              <option value="">Select a side</option>
-              {PHOTO_SIDE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            {sideError && (
-              <p id={ids.sideError} className="product-editor__field-error">
-                {sideError}
-              </p>
-            )}
-          </div>
-
-          <div className="product-editor__field">
-            <label className="product-editor__label" htmlFor={ids.alt}>
-              Alt text
-            </label>
-            <input
-              id={ids.alt}
-              name="alt"
-              type="text"
-              className={`product-editor__input${altError ? " product-editor__input--invalid" : ""}`}
-              value={alt}
-              maxLength={PHOTO_ALT_MAX}
-              disabled={uploading}
-              aria-invalid={altError ? true : undefined}
-              aria-describedby={altError ? ids.altError : ids.hint}
-              onChange={handleAltChange}
-              onKeyDown={handleUploadKeyDown}
-            />
-            {altError && (
-              <p id={ids.altError} className="product-editor__field-error">
-                {altError}
-              </p>
-            )}
-          </div>
-
+          <PhotoFileField
+            id={ids.file}
+            errorId={ids.fileError}
+            hintId={hintId}
+            error={fileError}
+            disabled={uploading}
+            inputRef={fileInputRef}
+            onChange={handleFileChange}
+          />
+          <PhotoSideField
+            id={ids.side}
+            errorId={ids.sideError}
+            error={sideError}
+            value={side}
+            disabled={uploading}
+            onChange={handleSideChange}
+          />
+          <PhotoAltField
+            id={ids.alt}
+            errorId={ids.altError}
+            hintId={hintId}
+            error={altError}
+            value={alt}
+            disabled={uploading}
+            onChange={handleAltChange}
+            onKeyDown={handleUploadKeyDown}
+          />
           <div className="product-photos__upload-actions">
             <button
               type="button"
@@ -318,29 +349,151 @@ export default function AdminProductPhotos({
           {uploadError}
         </p>
       )}
-      {refreshWarning && (
-        <p className="product-editor__warning" role="alert">
-          {refreshWarning}
-        </p>
-      )}
+    </>
+  );
+}
 
-      {images.length === 0 ? (
-        <p className="product-photos__empty">No photos yet.</p>
-      ) : (
-        <ul className="product-photos__list" aria-label="Product photos">
-          {images.map((image) => (
-            <PhotoCard
-              key={image.id}
-              productId={productId}
-              image={image}
-              setImages={setImages}
-              onAnnounce={(message) => setStatusMessage(message)}
-              onRefreshImages={refreshImages}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
+function UploadFieldError({
+  id,
+  message,
+}: {
+  id: string;
+  message: string | null;
+}) {
+  if (!message) return null;
+  return (
+    <p id={id} className="product-editor__field-error">
+      {message}
+    </p>
+  );
+}
+
+interface PhotoFileFieldProps {
+  id: string;
+  errorId: string;
+  hintId: string;
+  error: string | null;
+  disabled: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}
+
+function PhotoFileField({
+  id,
+  errorId,
+  hintId,
+  error,
+  disabled,
+  inputRef,
+  onChange,
+}: PhotoFileFieldProps) {
+  return (
+    <div className="product-editor__field">
+      <label className="product-editor__label" htmlFor={id}>
+        Photo file
+      </label>
+      <input
+        ref={inputRef}
+        id={id}
+        name="file"
+        type="file"
+        className={`product-photos__file${error ? " product-editor__input--invalid" : ""}`}
+        accept={PHOTO_ACCEPT}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : hintId}
+        onChange={onChange}
+      />
+      <UploadFieldError id={errorId} message={error} />
+    </div>
+  );
+}
+
+interface PhotoSideFieldProps {
+  id: string;
+  errorId: string;
+  error: string | null;
+  value: ImageSide | "";
+  disabled: boolean;
+  onChange: (event: ChangeEvent<HTMLSelectElement>) => void;
+}
+
+function PhotoSideField({
+  id,
+  errorId,
+  error,
+  value,
+  disabled,
+  onChange,
+}: PhotoSideFieldProps) {
+  return (
+    <div className="product-editor__field">
+      <label className="product-editor__label" htmlFor={id}>
+        Side
+      </label>
+      <select
+        id={id}
+        name="side"
+        className={`product-editor__input product-editor__select${error ? " product-editor__input--invalid" : ""}`}
+        value={value}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onChange={onChange}
+      >
+        <option value="">Select a side</option>
+        {PHOTO_SIDE_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <UploadFieldError id={errorId} message={error} />
+    </div>
+  );
+}
+
+interface PhotoAltFieldProps {
+  id: string;
+  errorId: string;
+  hintId: string;
+  error: string | null;
+  value: string;
+  disabled: boolean;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
+}
+
+function PhotoAltField({
+  id,
+  errorId,
+  hintId,
+  error,
+  value,
+  disabled,
+  onChange,
+  onKeyDown,
+}: PhotoAltFieldProps) {
+  return (
+    <div className="product-editor__field">
+      <label className="product-editor__label" htmlFor={id}>
+        Alt text
+      </label>
+      <input
+        id={id}
+        name="alt"
+        type="text"
+        className={`product-editor__input${error ? " product-editor__input--invalid" : ""}`}
+        value={value}
+        maxLength={PHOTO_ALT_MAX}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : hintId}
+        onChange={onChange}
+        onKeyDown={onKeyDown}
+      />
+      <UploadFieldError id={errorId} message={error} />
+    </div>
   );
 }
 

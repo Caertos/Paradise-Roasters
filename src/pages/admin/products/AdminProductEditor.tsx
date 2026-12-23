@@ -631,17 +631,6 @@ function ProductEditor({
       label: category.is_active ? category.name : `${category.name} (inactive)`,
     })),
   ];
-  const roastOptions: SelectOption[] = [
-    { value: "", label: "Select roast level" },
-    { value: "light", label: "Light" },
-    { value: "medium", label: "Medium" },
-    { value: "dark", label: "Dark" },
-  ];
-  const grindOptions: SelectOption[] = [
-    { value: "", label: "Select grind" },
-    { value: "ground", label: "Ground" },
-    { value: "whole_bean", label: "Whole bean" },
-  ];
   const isNew = productId === null;
   const featuredButHidden = isFeaturedButHidden(
     form.isFeatured,
@@ -667,309 +656,38 @@ function ProductEditor({
         </p>
       )}
 
-      <section
-        className="product-editor__section"
-        aria-labelledby={fieldId("basics")}
-      >
-        <h2 id={fieldId("basics")} className="product-editor__section-title">
-          Basics
-        </h2>
-        <div className="product-editor__grid">
-          <SelectField
-            id={fieldId("category_id")}
-            errorId={errorId("category_id")}
-            label="Category"
-            name="category_id"
-            value={form.categoryId}
-            options={categoryOptions}
-            error={fieldErrors.category_id}
-            disabled={saving}
-            onChange={(value) =>
-              updateForm({ categoryId: value }, "category_id")
-            }
-          />
-          <TextField
-            id={fieldId("name")}
-            errorId={errorId("name")}
-            label="Name"
-            name="name"
-            value={form.name}
-            error={fieldErrors.name}
-            maxLength={255}
-            disabled={saving}
-            onChange={(value) => updateForm({ name: value }, "name")}
-          />
-          <TextField
-            id={fieldId("subtitle")}
-            errorId={errorId("subtitle")}
-            label="Subtitle"
-            name="subtitle"
-            value={form.subtitle}
-            error={fieldErrors.subtitle}
-            maxLength={255}
-            disabled={saving}
-            onChange={(value) => updateForm({ subtitle: value }, "subtitle")}
-          />
-          <TextField
-            id={fieldId("slug")}
-            errorId={errorId("slug")}
-            label="Slug"
-            name="slug"
-            value={form.slug}
-            error={fieldErrors.slug}
-            hint={isNew ? SLUG_HELP_NEW : SLUG_HELP_EDIT}
-            hintId={hintId("slug")}
-            maxLength={200}
-            disabled={saving}
-            onChange={(value) => updateForm({ slug: value }, "slug")}
-          />
-          <TextField
-            id={fieldId("sku")}
-            errorId={errorId("sku")}
-            label="SKU"
-            name="sku"
-            value={form.sku}
-            error={fieldErrors.sku}
-            maxLength={64}
-            disabled={saving}
-            onChange={(value) => updateForm({ sku: value }, "sku")}
-          />
-          <TextField
-            id={fieldId("tagline")}
-            errorId={errorId("tagline")}
-            label="Tagline"
-            name="tagline"
-            value={form.tagline}
-            error={fieldErrors.tagline}
-            maxLength={255}
-            disabled={saving}
-            onChange={(value) => updateForm({ tagline: value }, "tagline")}
-          />
-          <TextAreaField
-            id={fieldId("description")}
-            errorId={errorId("description")}
-            label="Description"
-            name="description"
-            value={form.description}
-            error={fieldErrors.description}
-            maxLength={5000}
-            rows={4}
-            wide
-            disabled={saving}
-            onChange={(value) => updateForm({ description: value }, "description")}
-          />
-        </div>
-      </section>
+      <ProductBasicsSection
+        form={form}
+        fieldErrors={fieldErrors}
+        disabled={saving}
+        fieldId={fieldId}
+        errorId={errorId}
+        hintId={hintId}
+        updateForm={updateForm}
+        categoryOptions={categoryOptions}
+        isNew={isNew}
+      />
 
-      <section
-        className="product-editor__section"
-        aria-labelledby={fieldId("pricing")}
-      >
-        <h2 id={fieldId("pricing")} className="product-editor__section-title">
-          Pricing and inventory
-        </h2>
-        <div className="product-editor__grid">
-          <TextField
-            id={fieldId("price_cents")}
-            errorId={errorId("price_cents")}
-            label="Price (USD)"
-            name="price_cents"
-            value={form.price}
-            error={fieldErrors.price_cents}
-            inputMode="decimal"
-            disabled={saving}
-            onChange={(value) => updateForm({ price: value }, "price_cents")}
-          />
-          <TextField
-            id={fieldId("currency")}
-            errorId={errorId("currency")}
-            label="Currency"
-            name="currency"
-            value="USD"
-            readOnly
-            disabled={false}
-            onChange={() => {}}
-          />
-          <TextField
-            id={fieldId("stock")}
-            errorId={errorId("stock")}
-            label="Stock"
-            name="stock"
-            value={form.stock}
-            error={fieldErrors.stock}
-            inputMode="numeric"
-            disabled={saving}
-            onChange={(value) => updateForm({ stock: value }, "stock")}
-          />
-          <TextField
-            id={fieldId("weight_grams")}
-            errorId={errorId("weight_grams")}
-            label="Weight (grams)"
-            name="weight_grams"
-            value={form.weightGrams}
-            error={fieldErrors.weight_grams}
-            inputMode="numeric"
-            disabled={saving}
-            onChange={(value) =>
-              updateForm({ weightGrams: value }, "weight_grams")
-            }
-          />
-          <TextField
-            id={fieldId("sort_order")}
-            errorId={errorId("sort_order")}
-            label="Sort order"
-            name="sort_order"
-            value={form.sortOrder}
-            error={fieldErrors.sort_order}
-            inputMode="numeric"
-            disabled={saving}
-            onChange={(value) => updateForm({ sortOrder: value }, "sort_order")}
-          />
-          <CheckboxField
-            id={fieldId("is_active")}
-            errorId={errorId("is_active")}
-            label="Active"
-            name="is_active"
-            checked={form.isActive}
-            error={fieldErrors.is_active}
-            disabled={saving}
-            onChange={(checked) =>
-              updateForm({ isActive: checked }, "is_active")
-            }
-          />
-          <CheckboxField
-            id={fieldId("is_featured")}
-            errorId={errorId("is_featured")}
-            label="Featured"
-            name="is_featured"
-            checked={form.isFeatured}
-            error={fieldErrors.is_featured}
-            hint={FEATURED_RULE}
-            hintId={hintId("is_featured")}
-            disabled={saving}
-            onChange={(checked) =>
-              updateForm({ isFeatured: checked }, "is_featured")
-            }
-          />
-        </div>
-        {featuredButHidden && (
-          <p className="product-editor__warning" aria-live="polite">
-            {FEATURED_HIDDEN_WARNING}
-          </p>
-        )}
-      </section>
+      <ProductPricingSection
+        form={form}
+        fieldErrors={fieldErrors}
+        disabled={saving}
+        fieldId={fieldId}
+        errorId={errorId}
+        hintId={hintId}
+        updateForm={updateForm}
+        featuredButHidden={featuredButHidden}
+      />
 
-      <section
-        className="product-editor__section"
-        aria-labelledby={fieldId("coffee")}
-      >
-        <h2 id={fieldId("coffee")} className="product-editor__section-title">
-          Coffee details
-        </h2>
-        <div className="product-editor__grid">
-          <SelectField
-            id={fieldId("roast_level")}
-            errorId={errorId("roast_level")}
-            label="Roast level"
-            name="roast_level"
-            value={form.roastLevel}
-            options={roastOptions}
-            error={fieldErrors.roast_level}
-            disabled={saving}
-            onChange={(value) =>
-              updateForm({ roastLevel: value as ProductFormState["roastLevel"] }, "roast_level")
-            }
-          />
-          <SelectField
-            id={fieldId("grind")}
-            errorId={errorId("grind")}
-            label="Grind"
-            name="grind"
-            value={form.grind}
-            options={grindOptions}
-            error={fieldErrors.grind}
-            disabled={saving}
-            onChange={(value) =>
-              updateForm({ grind: value as ProductFormState["grind"] }, "grind")
-            }
-          />
-          <TextField
-            id={fieldId("process")}
-            errorId={errorId("process")}
-            label="Process"
-            name="process"
-            value={form.process}
-            error={fieldErrors.process}
-            maxLength={255}
-            disabled={saving}
-            onChange={(value) => updateForm({ process: value }, "process")}
-          />
-          <TextField
-            id={fieldId("varietal")}
-            errorId={errorId("varietal")}
-            label="Varietal"
-            name="varietal"
-            value={form.varietal}
-            error={fieldErrors.varietal}
-            maxLength={255}
-            disabled={saving}
-            onChange={(value) => updateForm({ varietal: value }, "varietal")}
-          />
-          <TextField
-            id={fieldId("origin")}
-            errorId={errorId("origin")}
-            label="Origin"
-            name="origin"
-            value={form.origin}
-            error={fieldErrors.origin}
-            maxLength={255}
-            disabled={saving}
-            onChange={(value) => updateForm({ origin: value }, "origin")}
-          />
-          <TextField
-            id={fieldId("altitude_ft")}
-            errorId={errorId("altitude_ft")}
-            label="Altitude (ft)"
-            name="altitude_ft"
-            value={form.altitudeFt}
-            error={fieldErrors.altitude_ft}
-            inputMode="numeric"
-            disabled={saving}
-            onChange={(value) => updateForm({ altitudeFt: value }, "altitude_ft")}
-          />
-          <TextAreaField
-            id={fieldId("tasting_notes")}
-            errorId={errorId("tasting_notes")}
-            label="Tasting notes"
-            name="tasting_notes"
-            value={form.tastingNotes}
-            error={fieldErrors.tasting_notes}
-            hint={TASTING_NOTES_HELP}
-            hintId={hintId("tasting_notes")}
-            rows={3}
-            wide
-            disabled={saving}
-            onChange={(value) =>
-              updateForm({ tastingNotes: value }, "tasting_notes")
-            }
-          />
-          <TextAreaField
-            id={fieldId("tasting_summary")}
-            errorId={errorId("tasting_summary")}
-            label="Tasting summary"
-            name="tasting_summary"
-            value={form.tastingSummary}
-            error={fieldErrors.tasting_summary}
-            maxLength={2000}
-            rows={3}
-            wide
-            disabled={saving}
-            onChange={(value) =>
-              updateForm({ tastingSummary: value }, "tasting_summary")
-            }
-          />
-        </div>
-      </section>
+      <ProductCoffeeSection
+        form={form}
+        fieldErrors={fieldErrors}
+        disabled={saving}
+        fieldId={fieldId}
+        errorId={errorId}
+        hintId={hintId}
+        updateForm={updateForm}
+      />
 
       {productId === null ? (
         <section
@@ -994,6 +712,378 @@ function ProductEditor({
         />
       )}
     </form>
+  );
+}
+
+interface ProductSectionProps {
+  form: ProductFormState;
+  fieldErrors: FieldErrors;
+  disabled: boolean;
+  fieldId: (name: string) => string;
+  errorId: (name: string) => string;
+  hintId: (name: string) => string;
+  updateForm: (patch: Partial<ProductFormState>, errorKey: string) => void;
+}
+
+interface ProductBasicsSectionProps extends ProductSectionProps {
+  categoryOptions: SelectOption[];
+  isNew: boolean;
+}
+
+function ProductBasicsSection({
+  form,
+  fieldErrors,
+  disabled,
+  fieldId,
+  errorId,
+  hintId,
+  updateForm,
+  categoryOptions,
+  isNew,
+}: ProductBasicsSectionProps) {
+  return (
+    <section
+      className="product-editor__section"
+      aria-labelledby={fieldId("basics")}
+    >
+      <h2 id={fieldId("basics")} className="product-editor__section-title">
+        Basics
+      </h2>
+      <div className="product-editor__grid">
+        <SelectField
+          id={fieldId("category_id")}
+          errorId={errorId("category_id")}
+          label="Category"
+          name="category_id"
+          value={form.categoryId}
+          options={categoryOptions}
+          error={fieldErrors.category_id}
+          disabled={disabled}
+          onChange={(value) => updateForm({ categoryId: value }, "category_id")}
+        />
+        <TextField
+          id={fieldId("name")}
+          errorId={errorId("name")}
+          label="Name"
+          name="name"
+          value={form.name}
+          error={fieldErrors.name}
+          maxLength={255}
+          disabled={disabled}
+          onChange={(value) => updateForm({ name: value }, "name")}
+        />
+        <TextField
+          id={fieldId("subtitle")}
+          errorId={errorId("subtitle")}
+          label="Subtitle"
+          name="subtitle"
+          value={form.subtitle}
+          error={fieldErrors.subtitle}
+          maxLength={255}
+          disabled={disabled}
+          onChange={(value) => updateForm({ subtitle: value }, "subtitle")}
+        />
+        <TextField
+          id={fieldId("slug")}
+          errorId={errorId("slug")}
+          label="Slug"
+          name="slug"
+          value={form.slug}
+          error={fieldErrors.slug}
+          hint={isNew ? SLUG_HELP_NEW : SLUG_HELP_EDIT}
+          hintId={hintId("slug")}
+          maxLength={200}
+          disabled={disabled}
+          onChange={(value) => updateForm({ slug: value }, "slug")}
+        />
+        <TextField
+          id={fieldId("sku")}
+          errorId={errorId("sku")}
+          label="SKU"
+          name="sku"
+          value={form.sku}
+          error={fieldErrors.sku}
+          maxLength={64}
+          disabled={disabled}
+          onChange={(value) => updateForm({ sku: value }, "sku")}
+        />
+        <TextField
+          id={fieldId("tagline")}
+          errorId={errorId("tagline")}
+          label="Tagline"
+          name="tagline"
+          value={form.tagline}
+          error={fieldErrors.tagline}
+          maxLength={255}
+          disabled={disabled}
+          onChange={(value) => updateForm({ tagline: value }, "tagline")}
+        />
+        <TextAreaField
+          id={fieldId("description")}
+          errorId={errorId("description")}
+          label="Description"
+          name="description"
+          value={form.description}
+          error={fieldErrors.description}
+          maxLength={5000}
+          rows={4}
+          wide
+          disabled={disabled}
+          onChange={(value) => updateForm({ description: value }, "description")}
+        />
+      </div>
+    </section>
+  );
+}
+
+interface ProductPricingSectionProps extends ProductSectionProps {
+  featuredButHidden: boolean;
+}
+
+function ProductPricingSection({
+  form,
+  fieldErrors,
+  disabled,
+  fieldId,
+  errorId,
+  hintId,
+  updateForm,
+  featuredButHidden,
+}: ProductPricingSectionProps) {
+  return (
+    <section
+      className="product-editor__section"
+      aria-labelledby={fieldId("pricing")}
+    >
+      <h2 id={fieldId("pricing")} className="product-editor__section-title">
+        Pricing and inventory
+      </h2>
+      <div className="product-editor__grid">
+        <TextField
+          id={fieldId("price_cents")}
+          errorId={errorId("price_cents")}
+          label="Price (USD)"
+          name="price_cents"
+          value={form.price}
+          error={fieldErrors.price_cents}
+          inputMode="decimal"
+          disabled={disabled}
+          onChange={(value) => updateForm({ price: value }, "price_cents")}
+        />
+        <TextField
+          id={fieldId("currency")}
+          errorId={errorId("currency")}
+          label="Currency"
+          name="currency"
+          value="USD"
+          readOnly
+          disabled={false}
+          onChange={() => {}}
+        />
+        <TextField
+          id={fieldId("stock")}
+          errorId={errorId("stock")}
+          label="Stock"
+          name="stock"
+          value={form.stock}
+          error={fieldErrors.stock}
+          inputMode="numeric"
+          disabled={disabled}
+          onChange={(value) => updateForm({ stock: value }, "stock")}
+        />
+        <TextField
+          id={fieldId("weight_grams")}
+          errorId={errorId("weight_grams")}
+          label="Weight (grams)"
+          name="weight_grams"
+          value={form.weightGrams}
+          error={fieldErrors.weight_grams}
+          inputMode="numeric"
+          disabled={disabled}
+          onChange={(value) =>
+            updateForm({ weightGrams: value }, "weight_grams")
+          }
+        />
+        <TextField
+          id={fieldId("sort_order")}
+          errorId={errorId("sort_order")}
+          label="Sort order"
+          name="sort_order"
+          value={form.sortOrder}
+          error={fieldErrors.sort_order}
+          inputMode="numeric"
+          disabled={disabled}
+          onChange={(value) => updateForm({ sortOrder: value }, "sort_order")}
+        />
+        <CheckboxField
+          id={fieldId("is_active")}
+          errorId={errorId("is_active")}
+          label="Active"
+          name="is_active"
+          checked={form.isActive}
+          error={fieldErrors.is_active}
+          disabled={disabled}
+          onChange={(checked) => updateForm({ isActive: checked }, "is_active")}
+        />
+        <CheckboxField
+          id={fieldId("is_featured")}
+          errorId={errorId("is_featured")}
+          label="Featured"
+          name="is_featured"
+          checked={form.isFeatured}
+          error={fieldErrors.is_featured}
+          hint={FEATURED_RULE}
+          hintId={hintId("is_featured")}
+          disabled={disabled}
+          onChange={(checked) => updateForm({ isFeatured: checked }, "is_featured")}
+        />
+      </div>
+      {featuredButHidden && (
+        <p className="product-editor__warning" aria-live="polite">
+          {FEATURED_HIDDEN_WARNING}
+        </p>
+      )}
+    </section>
+  );
+}
+
+const ROAST_OPTIONS: SelectOption[] = [
+  { value: "", label: "Select roast level" },
+  { value: "light", label: "Light" },
+  { value: "medium", label: "Medium" },
+  { value: "dark", label: "Dark" },
+];
+
+const GRIND_OPTIONS: SelectOption[] = [
+  { value: "", label: "Select grind" },
+  { value: "ground", label: "Ground" },
+  { value: "whole_bean", label: "Whole bean" },
+];
+
+function ProductCoffeeSection({
+  form,
+  fieldErrors,
+  disabled,
+  fieldId,
+  errorId,
+  hintId,
+  updateForm,
+}: ProductSectionProps) {
+  return (
+    <section
+      className="product-editor__section"
+      aria-labelledby={fieldId("coffee")}
+    >
+      <h2 id={fieldId("coffee")} className="product-editor__section-title">
+        Coffee details
+      </h2>
+      <div className="product-editor__grid">
+        <SelectField
+          id={fieldId("roast_level")}
+          errorId={errorId("roast_level")}
+          label="Roast level"
+          name="roast_level"
+          value={form.roastLevel}
+          options={ROAST_OPTIONS}
+          error={fieldErrors.roast_level}
+          disabled={disabled}
+          onChange={(value) =>
+            updateForm(
+              { roastLevel: value as ProductFormState["roastLevel"] },
+              "roast_level",
+            )
+          }
+        />
+        <SelectField
+          id={fieldId("grind")}
+          errorId={errorId("grind")}
+          label="Grind"
+          name="grind"
+          value={form.grind}
+          options={GRIND_OPTIONS}
+          error={fieldErrors.grind}
+          disabled={disabled}
+          onChange={(value) =>
+            updateForm({ grind: value as ProductFormState["grind"] }, "grind")
+          }
+        />
+        <TextField
+          id={fieldId("process")}
+          errorId={errorId("process")}
+          label="Process"
+          name="process"
+          value={form.process}
+          error={fieldErrors.process}
+          maxLength={255}
+          disabled={disabled}
+          onChange={(value) => updateForm({ process: value }, "process")}
+        />
+        <TextField
+          id={fieldId("varietal")}
+          errorId={errorId("varietal")}
+          label="Varietal"
+          name="varietal"
+          value={form.varietal}
+          error={fieldErrors.varietal}
+          maxLength={255}
+          disabled={disabled}
+          onChange={(value) => updateForm({ varietal: value }, "varietal")}
+        />
+        <TextField
+          id={fieldId("origin")}
+          errorId={errorId("origin")}
+          label="Origin"
+          name="origin"
+          value={form.origin}
+          error={fieldErrors.origin}
+          maxLength={255}
+          disabled={disabled}
+          onChange={(value) => updateForm({ origin: value }, "origin")}
+        />
+        <TextField
+          id={fieldId("altitude_ft")}
+          errorId={errorId("altitude_ft")}
+          label="Altitude (ft)"
+          name="altitude_ft"
+          value={form.altitudeFt}
+          error={fieldErrors.altitude_ft}
+          inputMode="numeric"
+          disabled={disabled}
+          onChange={(value) => updateForm({ altitudeFt: value }, "altitude_ft")}
+        />
+        <TextAreaField
+          id={fieldId("tasting_notes")}
+          errorId={errorId("tasting_notes")}
+          label="Tasting notes"
+          name="tasting_notes"
+          value={form.tastingNotes}
+          error={fieldErrors.tasting_notes}
+          hint={TASTING_NOTES_HELP}
+          hintId={hintId("tasting_notes")}
+          rows={3}
+          wide
+          disabled={disabled}
+          onChange={(value) =>
+            updateForm({ tastingNotes: value }, "tasting_notes")
+          }
+        />
+        <TextAreaField
+          id={fieldId("tasting_summary")}
+          errorId={errorId("tasting_summary")}
+          label="Tasting summary"
+          name="tasting_summary"
+          value={form.tastingSummary}
+          error={fieldErrors.tasting_summary}
+          maxLength={2000}
+          rows={3}
+          wide
+          disabled={disabled}
+          onChange={(value) =>
+            updateForm({ tastingSummary: value }, "tasting_summary")
+          }
+        />
+      </div>
+    </section>
   );
 }
 

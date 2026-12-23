@@ -313,6 +313,86 @@ function AdminProductsEmpty() {
   );
 }
 
+interface AdminProductStockFormProps {
+  product: AdminProduct;
+  pending: boolean;
+  onSaveStock: (stock: number) => void;
+}
+
+function AdminProductStockForm({
+  product,
+  pending,
+  onSaveStock,
+}: AdminProductStockFormProps) {
+  const stockInputId = useId();
+  const stockErrorId = `${stockInputId}-error`;
+  const [stockDraft, setStockDraft] = useState<string | null>(null);
+  const [stockError, setStockError] = useState<string | null>(null);
+  const stockValue = stockDraft ?? String(product.stock);
+
+  function handleStockChange(value: string) {
+    setStockDraft(value);
+    if (stockError) setStockError(null);
+  }
+
+  function handleStockSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const value = parseStockInput(stockValue);
+    if (value === null) {
+      setStockError(INVALID_STOCK);
+      return;
+    }
+    setStockError(null);
+    setStockDraft(null);
+    if (value === product.stock) return;
+    onSaveStock(value);
+  }
+
+  return (
+    <form
+      className="admin-product__stock"
+      onSubmit={handleStockSubmit}
+      noValidate
+    >
+      <label className="admin-product__stock-label" htmlFor={stockInputId}>
+        Stock for {product.name}
+      </label>
+      <input
+        id={stockInputId}
+        className={`admin-product__stock-input${stockError ? " admin-product__stock-input--invalid" : ""}`}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={STOCK_MAX}
+        step={1}
+        value={stockValue}
+        disabled={pending}
+        aria-invalid={stockError ? true : undefined}
+        aria-describedby={stockError ? stockErrorId : undefined}
+        onChange={(event) => handleStockChange(event.target.value)}
+      />
+      <button
+        type="submit"
+        className="admin-product__save"
+        disabled={pending}
+        aria-label={`Save stock for ${product.name}`}
+      >
+        Save
+      </button>
+      {stockError && (
+        <p
+          id={stockErrorId}
+          className="admin-product__stock-error"
+          role="alert"
+        >
+          {stockError}
+        </p>
+      )}
+    </form>
+  );
+}
+
 interface AdminProductRowProps {
   product: AdminProduct;
   pending: boolean;
@@ -334,34 +414,9 @@ function AdminProductRow({
   onCancelDelete,
   onConfirmDelete,
 }: AdminProductRowProps) {
-  const stockInputId = useId();
-  const stockErrorId = `${stockInputId}-error`;
-  const [stockDraft, setStockDraft] = useState<string | null>(null);
-  const [stockError, setStockError] = useState<string | null>(null);
-  const stockValue = stockDraft ?? String(product.stock);
-
   const primary = primaryImageOf(product.images);
   const marker = stockMarkerLabel(product.stock);
   const markerVariant = product.stock <= 0 ? "out" : "low";
-
-  function handleStockChange(value: string) {
-    setStockDraft(value);
-    if (stockError) setStockError(null);
-  }
-
-  function handleStockSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (pending) return;
-    const value = parseStockInput(stockValue);
-    if (value === null) {
-      setStockError(INVALID_STOCK);
-      return;
-    }
-    setStockError(null);
-    setStockDraft(null);
-    if (value === product.stock) return;
-    onSaveStock(value);
-  }
 
   return (
     <li className="admin-product">
@@ -419,46 +474,11 @@ function AdminProductRow({
           {product.is_featured ? "★ Featured" : "☆ Feature"}
         </button>
 
-        <form
-          className="admin-product__stock"
-          onSubmit={handleStockSubmit}
-          noValidate
-        >
-          <label className="admin-product__stock-label" htmlFor={stockInputId}>
-            Stock for {product.name}
-          </label>
-          <input
-            id={stockInputId}
-            className={`admin-product__stock-input${stockError ? " admin-product__stock-input--invalid" : ""}`}
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={STOCK_MAX}
-            step={1}
-            value={stockValue}
-            disabled={pending}
-            aria-invalid={stockError ? true : undefined}
-            aria-describedby={stockError ? stockErrorId : undefined}
-            onChange={(event) => handleStockChange(event.target.value)}
-          />
-          <button
-            type="submit"
-            className="admin-product__save"
-            disabled={pending}
-            aria-label={`Save stock for ${product.name}`}
-          >
-            Save
-          </button>
-          {stockError && (
-            <p
-              id={stockErrorId}
-              className="admin-product__stock-error"
-              role="alert"
-            >
-              {stockError}
-            </p>
-          )}
-        </form>
+        <AdminProductStockForm
+          product={product}
+          pending={pending}
+          onSaveStock={onSaveStock}
+        />
 
         <Link to={`/admin/products/${product.id}/edit`} className="admin-product__link">
           Edit
