@@ -220,6 +220,25 @@ afterEach(() => {
 });
 
 describe("AdminPostEditor — new post", () => {
+  it("renders the shared admin navigation with Blog marked current", () => {
+    const { unmount } = renderEditor("/admin/blog/new");
+
+    const adminNav = screen.getByRole("navigation", {
+      name: "Admin sections",
+    });
+    expect(
+      within(adminNav).getByRole("link", { name: "Products" }),
+    ).toHaveAttribute("href", "/admin/products");
+    expect(within(adminNav).getByRole("link", { name: "Blog" })).toHaveAttribute(
+      "href",
+      "/admin/blog",
+    );
+    expect(
+      within(adminNav).getByRole("link", { name: "Blog" }),
+    ).toHaveAttribute("aria-current", "page");
+    unmount();
+  });
+
   it("renders the blank form with one paragraph block and sets the tab title", () => {
     document.title = "Previous tab";
     const { unmount } = renderEditor("/admin/blog/new");
@@ -599,11 +618,12 @@ describe("AdminPostEditor — editing an existing post", () => {
     expect(within(blockItems()[0]).getByLabelText("Heading text")).toHaveValue(
       "Intro",
     );
-    expect(
-      within(blockItems()[1]).getByRole("textbox", {
-        name: /Paragraph text/,
-      }),
-    ).toHaveTextContent("A rich paragraph.");
+    const paragraph = within(blockItems()[1]).getByRole("textbox", {
+      name: /Paragraph text/,
+    });
+    await waitFor(() =>
+      expect(paragraph).toHaveTextContent("A rich paragraph."),
+    );
     expect(within(blockItems()[2]).getByLabelText("List item 1")).toHaveValue(
       "One",
     );

@@ -14,6 +14,7 @@ import {
   type AdminPostSummary,
 } from "../../../lib/blogAdminApi";
 import { coverAlt, formatPostDate, statusLabel } from "./adminBlogFormat";
+import AdminNav from "../shared/AdminNav";
 
 import "./admin-blog.css";
 
@@ -358,6 +359,7 @@ function AdminBlogHeader() {
   return (
     <header className="admin-blog__header">
       <div className="container admin-blog__header-inner">
+        <AdminNav />
         <h1 className="admin-blog__title">Blog</h1>
         <Link to="/admin/blog/new" className="admin-blog__new">
           New post
