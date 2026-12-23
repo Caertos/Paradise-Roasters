@@ -6,6 +6,7 @@ import {
   createBlankProductForm,
   formFromProduct,
   formatPriceInput,
+  isFeaturedButHidden,
   parsePriceInput,
   parseTastingNotesInput,
   partitionProductServerErrors,
@@ -461,6 +462,24 @@ describe("validateProductForm", () => {
     expect(errors.slug).toEqual([
       "Slug must use lowercase letters, numbers and single hyphens.",
     ]);
+  });
+});
+
+describe("isFeaturedButHidden", () => {
+  it("is false unless the product is featured", () => {
+    expect(isFeaturedButHidden(false, true, false)).toBe(false);
+    expect(isFeaturedButHidden(false, false, null)).toBe(false);
+  });
+
+  it("is true when a featured product is inactive, including a new product", () => {
+    expect(isFeaturedButHidden(true, false, true)).toBe(true);
+    expect(isFeaturedButHidden(true, false, null)).toBe(true);
+  });
+
+  it("is true only when a featured active product is known to be hidden", () => {
+    expect(isFeaturedButHidden(true, true, false)).toBe(true);
+    expect(isFeaturedButHidden(true, true, true)).toBe(false);
+    expect(isFeaturedButHidden(true, true, null)).toBe(false);
   });
 });
 

@@ -245,6 +245,9 @@ describe("AdminProductEditor — new product", () => {
     expect(screen.getByLabelText("Tasting summary")).toHaveValue("");
     expect(screen.getByLabelText("Active")).not.toBeChecked();
     expect(screen.getByLabelText("Featured")).not.toBeChecked();
+    expect(
+      screen.getByText("Home shows the first three featured products."),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Sort order")).toHaveValue("0");
     expect(document.querySelector('input[type="file"]')).toBeNull();
 
@@ -520,6 +523,18 @@ describe("AdminProductEditor — new product", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("warns when a new product is marked Featured before it is Active", async () => {
+    await renderNewEditor();
+    const user = userEvent.setup();
+    const warning = "Featured on Home, but hidden: customers will not see it.";
+
+    await user.click(screen.getByLabelText("Featured"));
+    expect(screen.getByText(warning)).toBeInTheDocument();
+
+    await user.click(screen.getByLabelText("Active"));
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+  });
+
   it("keeps typed content and shows an alert when a network save fails", async () => {
     createAdminProductMock.mockRejectedValueOnce(new Error("Server down"));
     await renderNewEditor();
@@ -602,10 +617,41 @@ describe("AdminProductEditor — editing an existing product", () => {
     expect(screen.getByLabelText("Sort order")).toHaveValue("3");
     expect(document.title).toBe("Edit product — Products admin — Paradise Roasters");
     expect(document.querySelector('[name="is_visible"]')).toBeNull();
-    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(document.querySelector('input[type="file"]')).not.toBeNull();
     expect(
-      screen.queryByRole("heading", { name: /photos/i }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("heading", { level: 2, name: "Photos" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the featured rule and warns when the loaded product is featured but hidden", async () => {
+    getAdminProductMock.mockResolvedValueOnce({
+      ...product,
+      is_featured: true,
+      is_active: true,
+      is_visible: false,
+    });
+    await renderEditEditor();
+
+    expect(
+      screen.getByText("Home shows the first three featured products."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Featured on Home, but hidden: customers will not see it.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("warns when Active is unchecked while Featured is checked and clears it when Active is restored", async () => {
+    await renderEditEditor();
+    const user = userEvent.setup();
+    const warning = "Featured on Home, but hidden: customers will not see it.";
+
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    await user.click(screen.getByLabelText("Active"));
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    await user.click(screen.getByLabelText("Active"));
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
   });
 
   it("shows empty inputs for nullable fields", async () => {

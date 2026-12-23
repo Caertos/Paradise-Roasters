@@ -31,6 +31,9 @@ const FEATURED_ERROR =
   "We couldn't update the featured product. Please try again.";
 const STOCK_ERROR = "We couldn't update the stock. Please try again.";
 const DELETE_ERROR = "We couldn't delete the product. Please try again.";
+const FEATURED_RULE = "Home shows the first three featured products.";
+const FEATURED_HIDDEN_WARNING =
+  "Featured on Home, but hidden: customers will not see it.";
 
 type LoadStatus = "loading" | "success" | "error";
 type SetProducts = Dispatch<SetStateAction<AdminProduct[] | null>>;
@@ -226,6 +229,10 @@ export default function AdminProductList() {
             </p>
           )}
 
+          {loadStatus === "success" && (
+            <p className="admin-products__hint">{FEATURED_RULE}</p>
+          )}
+
           {loadStatus === "loading" && <AdminProductsSkeleton />}
           {loadStatus === "error" && <AdminProductsLoadError onRetry={retry} />}
           {loadStatus === "success" && rows.length === 0 && (
@@ -395,6 +402,9 @@ function AdminProductRow({
             </span>
           )}
         </div>
+        {product.is_featured && !product.is_visible && (
+          <p className="admin-product__warning">{FEATURED_HIDDEN_WARNING}</p>
+        )}
       </div>
 
       <div className="admin-product__actions">

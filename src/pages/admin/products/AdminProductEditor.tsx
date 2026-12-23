@@ -14,13 +14,16 @@ import {
   updateAdminProduct,
   type AdminCategory,
   type AdminProduct,
+  type AdminProductImage,
 } from "../../../lib/productAdminApi";
 import AdminNav from "../shared/AdminNav";
+import AdminProductPhotos from "./AdminProductPhotos";
 import {
   buildCreatePayload,
   buildUpdatePayload,
   createBlankProductForm,
   formFromProduct,
+  isFeaturedButHidden,
   partitionProductServerErrors,
   validateProductForm,
   type ProductFormState,
@@ -41,6 +44,9 @@ const SLUG_HELP_EDIT = "Lowercase letters, numbers and hyphens.";
 const TASTING_NOTES_HELP =
   "One note per line, up to 10 notes of 60 characters each.";
 const SKELETON_LABEL = "Loading product form";
+const FEATURED_RULE = "Home shows the first three featured products.";
+const FEATURED_HIDDEN_WARNING =
+  "Featured on Home, but hidden: customers will not see it.";
 
 type LoadStatus = "loading" | "success" | "error" | "notfound";
 
@@ -454,6 +460,8 @@ interface CheckboxFieldProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   error?: string[];
+  hint?: string;
+  hintId?: string;
   disabled: boolean;
 }
 
@@ -465,9 +473,12 @@ function CheckboxField({
   checked,
   onChange,
   error,
+  hint,
+  hintId,
   disabled,
 }: CheckboxFieldProps) {
   const hasError = Boolean(error && error.length > 0);
+  const describedBy = hasError ? errorId : hint ? hintId : undefined;
   return (
     <div className="product-editor__field">
       <label className="product-editor__checkbox" htmlFor={id}>
@@ -478,7 +489,7 @@ function CheckboxField({
           checked={checked}
           disabled={disabled}
           aria-invalid={hasError || undefined}
-          aria-describedby={hasError ? errorId : undefined}
+          aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.checked)}
         />
         <span>{label}</span>
@@ -486,6 +497,11 @@ function CheckboxField({
       {hasError && (
         <p id={errorId} className="product-editor__field-error">
           {error?.join(" ")}
+        </p>
+      )}
+      {!hasError && hint && (
+        <p id={hintId} className="product-editor__hint">
+          {hint}
         </p>
       )}
     </div>
@@ -516,6 +532,9 @@ function ProductEditor({
     initialProduct ? formFromProduct(initialProduct) : createBlankProductForm(),
   );
   const [baseline, setBaseline] = useState<AdminProduct | null>(initialProduct);
+  const [images, setImages] = useState<AdminProductImage[]>(
+    () => initialProduct?.images ?? [],
+  );
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(
     initialSaved ? SAVED_MESSAGE : null,
@@ -645,6 +664,11 @@ function ProductEditor({
     { value: "whole_bean", label: "Whole bean" },
   ];
   const isNew = productId === null;
+  const featuredButHidden = isFeaturedButHidden(
+    form.isFeatured,
+    form.isActive,
+    baseline ? baseline.is_visible : null,
+  );
 
   return (
     <form className="product-editor__form" onSubmit={handleSubmit} noValidate>
@@ -841,12 +865,19 @@ function ProductEditor({
             name="is_featured"
             checked={form.isFeatured}
             error={fieldErrors.is_featured}
+            hint={FEATURED_RULE}
+            hintId={hintId("is_featured")}
             disabled={saving}
             onChange={(checked) =>
               updateForm({ isFeatured: checked }, "is_featured")
             }
           />
         </div>
+        {featuredButHidden && (
+          <p className="product-editor__warning" aria-live="polite">
+            {FEATURED_HIDDEN_WARNING}
+          </p>
+        )}
       </section>
 
       <section
@@ -960,6 +991,29 @@ function ProductEditor({
           />
         </div>
       </section>
+
+      {productId === null ? (
+        <section
+          className="product-editor__section product-photos"
+          aria-labelledby={fieldId("photos")}
+        >
+          <h2
+            id={fieldId("photos")}
+            className="product-editor__section-title"
+          >
+            Photos
+          </h2>
+          <p className="product-editor__hint">
+            You can add photos after you create the product.
+          </p>
+        </section>
+      ) : (
+        <AdminProductPhotos
+          productId={productId}
+          images={images}
+          setImages={setImages}
+        />
+      )}
     </form>
   );
 }

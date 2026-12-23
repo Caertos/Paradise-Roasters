@@ -309,6 +309,25 @@ describe("/admin/products", () => {
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
   });
 
+  it("shows the featured rule and warns about featured products that are hidden", async () => {
+    renderPage();
+    await screen.findByText("Ethiopia Yirgacheffe");
+
+    expect(
+      screen.getByText("Home shows the first three featured products."),
+    ).toBeInTheDocument();
+    const warning = "Featured on Home, but hidden: customers will not see it.";
+    expect(
+      within(rowOf("Midnight Decaf")).getByText(warning),
+    ).toBeInTheDocument();
+    expect(
+      within(rowOf("Ethiopia Yirgacheffe")).queryByText(warning),
+    ).not.toBeInTheDocument();
+    expect(
+      within(rowOf("Kenya AA")).queryByText(warning),
+    ).not.toBeInTheDocument();
+  });
+
   it("toggles featured optimistically, disables controls while pending and reconciles the response", async () => {
     let resolveUpdate: (value: AdminProduct) => void = () => {};
     updateAdminProductMock.mockReturnValueOnce(

@@ -5,6 +5,7 @@
 
 .admin-products {
   min-height: 100vh;
+  overflow-x: clip;
   padding-bottom: var(--space-section);
 }
 
@@ -68,6 +69,17 @@
 .admin-products__button:focus-visible {
   outline: 2px solid var(--color-accent-bright);
   outline-offset: 2px;
+}
+
+/* ── Featured helper ── */
+
+.admin-products__hint {
+  margin: 1.5rem 0 0;
+  font-size: var(--text-caption);
+  color: var(--color-cream);
+  opacity: 0.75;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* ── Feedback messages ── */
@@ -265,6 +277,14 @@
 
 .admin-product__stock-state--out {
   color: #f0a08f;
+}
+
+.admin-product__warning {
+  margin: 0.35rem 0 0;
+  font-size: var(--text-caption);
+  color: var(--color-accent);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* ── Row actions ── */

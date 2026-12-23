@@ -390,6 +390,21 @@ export function buildUpdatePayload(
   return changed as AdminProductUpdatePayload;
 }
 
+/**
+ * A product is advertised on Home only when it is featured and publicly
+ * visible. `isVisible` is the loaded/saved server value (null for a new
+ * product); inactive products are never publicly visible.
+ */
+export function isFeaturedButHidden(
+  isFeatured: boolean,
+  isActive: boolean,
+  isVisible: boolean | null,
+): boolean {
+  if (!isFeatured) return false;
+  if (!isActive) return true;
+  return isVisible === false;
+}
+
 // --- Server errors -----------------------------------------------------------
 
 const WRITE_FIELDS = new Set<string>([
