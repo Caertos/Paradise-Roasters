@@ -6,8 +6,15 @@ import ProductCard, {
 } from "./ProductCard";
 
 const FEATURED = { featured: true } as const;
-/** Product slots reserved while loading (one before, two after Conch/Turtle). */
-const PLACEHOLDER_SLOTS = 3;
+/** The scene has room for three products (five cards with Conch and Turtle). */
+const MAX_PRODUCTS = 3;
+
+/** Product slots reserved while loading or when the request fails. */
+function placeholderSlots() {
+  return Array.from({ length: MAX_PRODUCTS }, (_, i) => (
+    <ProductCardPlaceholder key={`placeholder-${i}`} />
+  ));
+}
 
 /**
  * The cards over the home scene: the first featured product, the
@@ -16,27 +23,35 @@ const PLACEHOLDER_SLOTS = 3;
  * positions are set per slot in home.css.
  */
 export default function HomeProducts() {
-  const { data, status } = useProducts(FEATURED);
+  const { data, status, reload } = useProducts(FEATURED);
   const soon = comingSoon.map((item) => (
     <ComingSoonCard key={item.id} item={item} />
   ));
 
-  if (status === "loading") {
-    const slots = Array.from({ length: PLACEHOLDER_SLOTS }, (_, i) => (
-      <ProductCardPlaceholder key={`placeholder-${i}`} />
-    ));
+  if (status === "loading" || status === "error") {
+    const slots = placeholderSlots();
     return (
       <div className="products-overlay">
         {slots[0]}
         {soon}
         {slots.slice(1)}
+        {status === "error" && (
+          <div className="products-error" role="alert">
+            <p>We couldn't load the featured products.</p>
+            <button type="button" className="button" onClick={reload}>
+              Try again
+            </button>
+          </div>
+        )}
       </div>
     );
   }
 
-  const cards = (data?.data ?? []).map((product) => (
-    <ProductCard key={product.slug} product={mergePresentation(product)} />
-  ));
+  const cards = (data?.data ?? [])
+    .slice(0, MAX_PRODUCTS)
+    .map((product) => (
+      <ProductCard key={product.slug} product={mergePresentation(product)} />
+    ));
 
   return (
     <div className="products-overlay">

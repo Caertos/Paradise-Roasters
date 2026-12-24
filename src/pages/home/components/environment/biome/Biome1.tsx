@@ -1,19 +1,25 @@
+import { Link } from "react-router-dom";
 import Sun from "../sun/Sun";
 import Cloud from "../cloud/Cloud";
 import Flamingo from "../animal/Flamingo";
-import Button from "@/components/button/Button";
+import { useAuth } from "@/auth/useAuth";
 import ScrollIndicator from "../scroll-indicator/ScrollIndicator";
 
 import "./biome1.css";
 import "../animal/flamingos.css";
 
 export default function Biome1() {
+  const { status } = useAuth();
+  const joinHref = status === "authenticated" ? "/user" : "/register";
+
   return (
     <section className="biome1">
       <div className="biome1__text">
         <p className="biome1__inspired">Inspired By</p>
         <h2 className="biome1__land">Land and Ocean</h2>
-        <Button variant="join">Join</Button>
+        <Link to={joinHref} className="button button--join">
+          Join
+        </Link>
       </div>
       <Sun />
       <Cloud source="cloud1" />

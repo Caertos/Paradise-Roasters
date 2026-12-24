@@ -1,4 +1,4 @@
-import Button from "@/components/button/Button";
+import { Link } from "react-router-dom";
 
 import "./biome6.css";
 
@@ -14,7 +14,9 @@ export default function Biome6() {
             Every blend is crafted to connect people with nature while promoting
             appreciation for the ecosystems that make our islands unique.
           </p>
-          <Button variant="products">Products</Button>
+          <Link to="/products" className="button button--products">
+            Products
+          </Link>
         </div>
         <div className="footer-container__center">
           <img src="/footer-pic.png" alt="Paradise Roasters" className="footer-pic" />
