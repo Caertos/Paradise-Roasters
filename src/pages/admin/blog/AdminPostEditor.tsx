@@ -17,6 +17,7 @@ import {
   type UploadedBlogMedia,
 } from "../../../lib/blogAdminApi";
 import BlockEditor from "./BlockEditor";
+import AdminNav from "../shared/AdminNav";
 import {
   buildPostPayload,
   createBlankForm,
@@ -113,6 +114,7 @@ export default function AdminPostEditor() {
     <div className="post-editor page-bg">
       <header className="post-editor__header">
         <div className="container post-editor__header-inner">
+          <AdminNav />
           <Link to="/admin/blog" className="post-editor__back">
             ← Back to Blog
           </Link>

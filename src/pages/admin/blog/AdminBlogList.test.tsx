@@ -112,7 +112,7 @@ function detailOf(
 
 function renderPage() {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={["/admin/blog"]}>
       <AdminBlogList />
     </MemoryRouter>,
   );
@@ -255,6 +255,20 @@ describe("/admin/blog", () => {
       within(draftRow).getByRole("link", { name: "Edit" }),
     ).toHaveAttribute("href", "/admin/blog/13/edit");
     expect(document.title).toBe("Blog admin — Paradise Roasters");
+
+    const adminNav = screen.getByRole("navigation", {
+      name: "Admin sections",
+    });
+    expect(
+      within(adminNav).getByRole("link", { name: "Products" }),
+    ).toHaveAttribute("href", "/admin/products");
+    expect(within(adminNav).getByRole("link", { name: "Blog" })).toHaveAttribute(
+      "href",
+      "/admin/blog",
+    );
+    expect(
+      within(adminNav).getByRole("link", { name: "Blog" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   it("reserves the layout with a skeleton while loading and aborts on unmount", () => {

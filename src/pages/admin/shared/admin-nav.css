@@ -1,0 +1,49 @@
+/* ═══════════════════════════════════════════════════════════════
+   ADMIN NAVIGATION — Products / Blog
+   Shared small section switch rendered at the top of admin pages.
+   ═══════════════════════════════════════════════════════════════ */
+
+.admin-nav {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.admin-nav__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  color: var(--color-cream);
+  background: rgb(222 217 188 / 0.06);
+  border: 1px solid rgb(222 217 188 / 0.25);
+  border-radius: 4px;
+  padding: 0.45rem 0.85rem;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.admin-nav__link:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.admin-nav__link[aria-current="page"] {
+  border-color: var(--color-accent);
+  background: rgb(217 224 33 / 0.15);
+  color: var(--color-accent);
+}
+
+.admin-nav__link:focus-visible {
+  outline: 2px solid var(--color-accent-bright);
+  outline-offset: 2px;
+}
